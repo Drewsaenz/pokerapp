@@ -101,6 +101,7 @@ Pre-flop chart reference (Facing a raise): Hero chose Call, chart says Call. ...
 - **Each street has a "Hero has" note** giving Hero's made hand and draws. Trust it, and don't invent draws Hero doesn't have. On a paired board, "one pair (the board's pair isn't Hero's)" means Hero does **not** have a real two pair.
 - **"Stacks behind"** lists every live player's remaining stack. A bet marked "that is all of X's remaining stack" was the most that player could call, so judge whether betting was right, not its size.
 - **The chart reference line** tells you what the app's chart wanted before the flop.
+- **Chart on or off:** the player can hide the chart while playing. Archived hands carry `chartOff` (true when the chart was hidden) and `chart` (match, close or miss). Judge their pre-flop skill by the chart-off hands; with the chart showing, matching it proves little.
 
 ## Coaching conventions the player likes
 
