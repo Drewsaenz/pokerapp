@@ -1570,6 +1570,25 @@ function raisePresets(ctx) {
 
 // ===== RENDERING: TABLE =====
 
+// A little pile of casino chips for an amount: $500 purple, $100 black, $25 green, $5 red, $1 white.
+// Tournament chips are scaled to the same picture (one big blind looks like $2).
+function chipStackEl(amount, bb) {
+  var dollars = Math.max(1, Math.round(amount / bb * 2));
+  var wrap = el("span", "chips");
+  wrap.setAttribute("aria-hidden", "true");
+  var cols = 0;
+  [[500, "c500"], [100, "c100"], [25, "c25"], [5, "c5"], [1, "c1"]].forEach(function (d) {
+    var n = Math.floor(dollars / d[0]);
+    dollars -= n * d[0];
+    if (!n || cols >= 3) return;
+    cols += 1;
+    var col = el("span", "chip-col");
+    for (var i = 0; i < Math.min(n, 5); i++) col.append(el("span", "chip " + d[1]));
+    wrap.append(col);
+  });
+  return wrap;
+}
+
 function seatPoint(seat, rx, ry) {
   var angle = (90 + seat * (360 / seatCount())) * Math.PI / 180;
   return { x: 50 + rx * Math.cos(angle), y: 50 + ry * Math.sin(angle) };
@@ -1622,7 +1641,11 @@ function renderTable() {
     var top = el("div", "seat-top");
     var shown = styleShown(p);
     var nameRow = el("span", "seat-namerow");
-    if (!p.isHero) nameRow.append(avatarEl(p.name));
+    if (!p.isHero) {
+      var av = avatarEl(p.name);
+      av.addEventListener("click", function () { openReadCard(p.name); });
+      cards.prepend(av);
+    }
     nameRow.append(el("span", "seat-name", p.name));
     top.append(nameRow, el("span", "seat-pos", p.pos + (shown ? " · " + styleOf(p).label : "")));
     if (!p.isHero) {
@@ -1647,7 +1670,8 @@ function renderTable() {
 
     if (p.bet > 0 && !done) {
       var bp = seatPoint(seat, 27, 22);
-      var chip = el("div", "bet-chip", fmtBB(p.bet, bb));
+      var chip = el("div", "bet-chip");
+      chip.append(chipStackEl(p.bet, bb), el("span", "bet-amt", fmtBB(p.bet, bb)));
       chip.style.left = bp.x + "%";
       chip.style.top = bp.y + "%";
       felt.append(chip);
@@ -1671,7 +1695,9 @@ function renderTable() {
     return;
   }
 
-  $("pot").textContent = "Pot " + fmtBB(h.done && h.potWon !== undefined ? h.potWon : potTotal(), h.bb);
+  var potAmt = h.done && h.potWon !== undefined ? h.potWon : potTotal();
+  $("pot").replaceChildren(el("span", null, "Pot " + fmtBB(potAmt, h.bb)));
+  if (potAmt > 0) $("pot").prepend(chipStackEl(potAmt, h.bb));
   var heroP = players()[HERO_SEAT];
   var youHave = $("you-have");
   youHave.replaceChildren();
