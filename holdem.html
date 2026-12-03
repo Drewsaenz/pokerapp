@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Play full Texas Hold'em hands at a 9-handed practice table against bots with different playing styles, and get Claude's feedback on each hand." />
     <title>Hold'em Practice Table</title>
-    <link rel="stylesheet" href="holdem.css?v=31" />
+    <link rel="stylesheet" href="holdem.css?v=33" />
     <link rel="icon" type="image/png" href="casino.png" />
   </head>
   <body>
     <header class="topbar">
-      <h1>Practice Table <span class="version" title="If this doesn't say v31, reload the page">v31 · new table look</span></h1>
+      <h1>Practice Table <span class="version" title="If this doesn't say v33, reload the page">v33 · player types back</span></h1>
       <nav class="nav">
         <a href="charts.html">Range Charts</a>
         <a href="simulator.html">Pre-Flop Simulator</a>
@@ -111,6 +111,7 @@
               <div class="board" id="board"></div>
               <p class="stage-line" id="stage-line">9-handed · you sit at the bottom</p>
               <p class="you-have" id="you-have" hidden aria-live="polite"></p>
+              <p class="win-line" id="win-line" hidden aria-live="polite"></p>
             </div>
           </div>
         </div>
@@ -170,7 +171,7 @@
     <script src="engine.js?v=29"></script>
     <script src="bots.js?v=29"></script>
     <script src="storage.js?v=29"></script>
-    <script src="holdem.js?v=31"></script>
+    <script src="holdem.js?v=33"></script>
     <div class="read-card" id="read-card" hidden>
       <div class="read-card-body" id="read-card-body" role="dialog" aria-modal="true" aria-label="Player read"></div>
     </div>

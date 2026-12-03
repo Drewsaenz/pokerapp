@@ -1647,7 +1647,7 @@ function renderTable() {
       cards.prepend(av);
     }
     nameRow.append(el("span", "seat-name", p.name));
-    top.append(nameRow, el("span", "seat-pos", p.pos + (shown ? " · " + styleOf(p).label : "")));
+    top.append(nameRow, el("span", "seat-pos", p.pos));
     if (!p.isHero) {
       var rd = table.reads[p.name];
       if (rd && rd.guess) plate.classList.add(rd.guess === p.style ? "read-right" : "read-wrong");
@@ -1660,6 +1660,7 @@ function renderTable() {
     }
     var stack = el("div", "seat-stack", p.allIn && !done ? "All-in" : fmtBB(p.stack, bb));
     stack.title = fmtChips(p.stack);
+    if (shown) stack.append(el("span", "seat-style " + String(p.style).toLowerCase(), styleOf(p).label));
     plate.append(top, stack);
     var last = p.lastAction && typeof p.lastAction === "object"
       ? p.lastAction.verb + " " + fmtBB(p.lastAction.chips, bb) + (p.lastAction.allIn ? " · all-in" : "")
@@ -1687,6 +1688,7 @@ function renderTable() {
 
   if (!h) {
     $("you-have").hidden = true;
+    $("win-line").hidden = true;
     $("pot").textContent = "";
     $("board").replaceChildren();
     for (var s = 0; s < 5; s++) $("board").append(el("div", "pcard slot lg"));
@@ -1705,8 +1707,30 @@ function renderTable() {
     youHave.hidden = true;
   } else {
     youHave.hidden = false;
-    youHave.append(el("span", "you-label", heroP.folded ? "You folded" : "You have"),
+    youHave.append(el("span", "you-label", heroP.folded ? "You folded" : (h.done ? "You had" : "You have")),
       el("span", "you-hand", describeHolding(h.heroCards, h.board)));
+  }
+  // End of hand: who won, how much, and with what
+  var winLine = $("win-line");
+  winLine.replaceChildren();
+  winLine.hidden = true;
+  if (h.done && h.holeCards) {
+    var top1 = -1;
+    players().forEach(function (wp, ws) { if (wp.won > 0 && (top1 < 0 || wp.won > players()[top1].won)) top1 = ws; });
+    if (top1 >= 0) {
+      var w = players()[top1];
+      var sharers = players().filter(function (x) { return x.won === w.won; });
+      var heroIn = sharers.some(function (x) { return x.isHero; });
+      var who = sharers.length > 1
+        ? sharers.map(function (x) { return x.isHero ? "You" : x.name; }).join(" & ") + " split"
+        : (w.isHero ? "You win" : w.name + " wins");
+      var shownDown = h.showdown.some(function (x) { return x.seat === top1; });
+      var canSee = shownDown || w.isHero || h.revealed !== false;
+      winLine.hidden = false;
+      winLine.className = "win-line" + (heroIn ? " hero-won" : "");
+      winLine.append(el("span", "win-who", who), el("span", "win-amt", fmtBB(w.won, h.bb)),
+        el("span", "win-hand", canSee ? "with " + describeHolding(h.holeCards[top1], h.board) + (shownDown ? "" : " (no showdown)") : "everyone else folded"));
+    }
   }
   var board = $("board");
   board.replaceChildren();
