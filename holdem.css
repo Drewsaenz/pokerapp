@@ -880,3 +880,12 @@ select:focus-visible, input:focus-visible, .btn:focus-visible, .hand-row:focus-v
 }
 .seat-plate { width: auto; min-width: 100%; }
 .seat-style { letter-spacing: 0.2px; }
+/* Player type stays visible on phones: it wraps under the stack when the plate is narrow */
+.seat-style.tag { color: #a9cbf2; }
+.seat-style.lag { color: #cdb6f2; }
+.seat-style.call { color: #f3c38a; }
+.seat-style.nit { color: #cfe4d6; }
+@media (max-width: 640px) {
+  .seat-style { display: inline; font-size: 8px; letter-spacing: 0; }
+  .seat-stack { flex-wrap: wrap; justify-content: center; gap: 0 4px; line-height: 1.15; }
+}

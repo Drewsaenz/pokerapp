@@ -1660,7 +1660,7 @@ function renderTable() {
     }
     var stack = el("div", "seat-stack", p.allIn && !done ? "All-in" : fmtBB(p.stack, bb));
     stack.title = fmtChips(p.stack);
-    if (shown) stack.append(el("span", "seat-style", styleOf(p).label));
+    if (shown) stack.append(el("span", "seat-style " + String(p.style).toLowerCase(), styleOf(p).label));
     plate.append(top, stack);
     var last = p.lastAction && typeof p.lastAction === "object"
       ? p.lastAction.verb + " " + fmtBB(p.lastAction.chips, bb) + (p.lastAction.allIn ? " · all-in" : "")
