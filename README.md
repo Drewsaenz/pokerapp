@@ -45,8 +45,8 @@ The thresholds are approximations of common charts, not solver output. All the n
 A cheat sheet for positions and pre-flop ranges, computed live from `engine.js`, so it always matches the simulator, the chart check and the bots:
 
 - **Positions**: every seat's group, acting order before and after the flop, how often it opens, and what that seat means in practice.
-- **Opening ranges at a glance**: a 13×13 grid for each seat, folded to you at 100bb, with the raise size (2.5bb, 3bb from the small blind; 2–15 live).
-- **When someone raises before you** (3-bet ranges at a glance): pick who raised, and see every seat after them: 3-bet, call or fold, with the 3-bet size (about 3.25× in position, 4× from the blinds, and the live dollar amount against a 5 open).
+- **Opening ranges at a glance**: a 13×13 grid for each seat, folded to you at 100bb, with the raise size (2.5bb, 3bb from the small blind; $12–15 live). A Cash / Live $1/2 switch shows the live version, which folds the weaker offsuit big-card hands (AJo, ATo, KQo, KJo) from early and middle seats, as the practice table does in Live mode.
+- **Someone raised before you**: pick who raised, and see every seat after them as call, re-raise (3-bet) or fold, with the re-raise size (about 3.25× in position, 4× from the blinds, and the live dollar amount against a $15 raise).
 - **Someone limped before you** (live $1/2): pick 1, 2 or 3+ limpers and see every seat's chart: raise big to isolate (about $13 plus $4 per limper), over-limp for $2 with pairs, suited aces and suited connectors, or fold; the big blind raises its top 10% and checks the rest. Same rules as the practice table's Live mode.
 - **Range slider**: drag from 0% to 100% and the grid shades the top share of starting hands (by combos), with the hand and combo counts, the last hands in outlined, seat buttons that jump to each opening range, and a switch between the deep-stack ranking and the all-in ranking.
 - **Range explorer**: pick folded-to-you or facing a raise, your seat, the raiser, stack depth and game stage, and see the full raise / 3-bet / call / all-in / fold chart with its share of hands.
@@ -68,6 +68,7 @@ A 9-handed table where you play full hands against eight bots, then get feedback
   - simulate a few hundred run-outs against those ranges to get their equity, without ever seeing your cards,
   - then value-bet, slow-play, c-bet, semi-bluff, bluff, raise, call or fold, at frequencies set by their style, sizing bets to the board.
 - **bb or $**: a switch in the options panel shows every amount in big blinds or in dollars ($1/$2 blinds, so 100bb is $200; chip counts in tournaments). Hand histories sent to Claude stay in big blinds. Buy-ins are listed in dollars ($200 default, up to $300).
+- **Table look**: a wood rail and textured felt, chip stacks for every bet and the pot (white $1, red $5, green $25, black $100, purple $500), larger avatars beside each player's cards, and restyled cards and dealer button. All drawn in CSS, no image files.
 - **Avatars and player reads**: every bot has a cartoon avatar drawn from its name (never from its style). Set **Types** to Hidden and the TAG / LAG / Nit / Station labels come off the seats and out of the histories sent to Claude. Tap a player for a scouting card with what you've seen them do this session (how often they play and raise before the flop, bets vs calls after it, showdowns), then guess their type. A guess reveals the label for the rest of the session, and the Session panel keeps your score.
 - **Mini chart**: on every pre-flop decision, a colors-only chart in the table's corner shows the range for your spot with your hand enlarged and ringed in white, still in its chart color, and the chart's action above it. Tap it for the full range view.
 - **Chart on/off**: switch the chart off in the options bar to play unassisted: no mini chart, no range view, and the misclick guard stops quoting the chart (it still asks twice for 25bb+). Hands are still graded against the chart afterwards, and the Session panel compares your on-chart rate without the chart to with it. Turning the chart back on mid-hand counts that hand as assisted.
@@ -111,7 +112,7 @@ On a hosted copy the Practice Table can't ask Claude for feedback in the page, s
 
 ## Updating the hosted site
 
-GitHub Pages lets browsers reuse cached files for up to 10 minutes, so each page links its scripts and stylesheets with a version tag (`holdem.js?v=30`). When you change any `.js` or `.css` file, bump the `?v=` number in `index.html`, `simulator.html` and `holdem.html`, and the version label in the Practice Table header, so visitors get the new code on their next load.
+GitHub Pages lets browsers reuse cached files for up to 10 minutes, so each page links its scripts and stylesheets with a version tag (`holdem.js?v=31`). When you change any `.js` or `.css` file, bump the `?v=` number in `index.html`, `simulator.html` and `holdem.html`, and the version label in the Practice Table header, so visitors get the new code on their next load.
 
 ## Using this app with Claude elsewhere
 
