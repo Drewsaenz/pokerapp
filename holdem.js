@@ -677,6 +677,10 @@ function undoLastHand() {
     if (verdict) {
       session.charted = Math.max(0, session.charted - 1);
       if (verdict !== "miss") session.onChart = Math.max(0, session.onChart - 1);
+      if (h.unassisted) {
+        session.soloCharted = Math.max(0, (session.soloCharted || 0) - 1);
+        if (verdict !== "miss") session.soloOnChart = Math.max(0, (session.soloOnChart || 0) - 1);
+      }
     }
   }
   if (saved.curve.length) saved.curve.pop();
@@ -2296,7 +2300,9 @@ function archiveEntry(h) {
     net: round1(h.heroNet / h.bb),
     text: historyText(h),
     review: h.review || null,
-    verdict: grade ? grade.label : null
+    verdict: grade ? grade.label : null,
+    chartOff: !!h.unassisted,
+    chart: chartVerdict(h)
   };
 }
 
@@ -2823,6 +2829,11 @@ function recordHand(h) {
     if (verdict) {
       session.charted += 1;
       if (verdict !== "miss") session.onChart += 1;
+      // Hands played with the chart hidden are counted separately: that's the honest score
+      if (h.unassisted) {
+        session.soloCharted = (session.soloCharted || 0) + 1;
+        if (verdict !== "miss") session.soloOnChart = (session.soloOnChart || 0) + 1;
+      }
     }
     session.lastAt = Date.now();
   }
@@ -2830,6 +2841,21 @@ function recordHand(h) {
   saveTable();
   archiveAdd(archiveEntry(h));
   renderProgress();
+}
+
+// Sessions saved before chart-off hands were counted separately: rebuild what we can from the saved hands
+function backfillSoloCounts() {
+  saved.sessions.forEach(function (sess) {
+    if (sess.soloCharted !== undefined) return;
+    sess.soloCharted = 0; sess.soloOnChart = 0;
+    saved.recent.forEach(function (h) {
+      if (h.sessionId !== sess.id || !h.unassisted) return;
+      var v = chartVerdict(h);
+      if (!v) return;
+      sess.soloCharted += 1;
+      if (v !== "miss") sess.soloOnChart += 1;
+    });
+  });
 }
 
 function restoreTable() {
@@ -3010,6 +3036,18 @@ function renderProgress() {
   });
 
   renderCurve($("chart-plot"), saved.curve);
+
+  // All-time chart score split by whether the chart was showing
+  var soloN = sessions.reduce(function (t, x) { return t + (x.soloCharted || 0); }, 0);
+  var soloOk = sessions.reduce(function (t, x) { return t + (x.soloOnChart || 0); }, 0);
+  var split = $("progress-split");
+  if (!split) { split = el("p", "chart-split"); split.id = "progress-split"; stats.after(split); }
+  var helpedN = charted - soloN, helpedOk = onChart - soloOk;
+  split.hidden = !charted;
+  split.textContent = !charted ? "" : (soloN
+    ? "Chart off: " + Math.round(soloOk / soloN * 100) + "% on chart (" + soloN + " hands) · Chart on: " +
+      (helpedN ? Math.round(helpedOk / helpedN * 100) + "% (" + helpedN + ")" : "–")
+    : "All " + charted + " graded hands so far were played with the chart showing. Turn Chart off to test yourself.");
 
   var body = $("sessions-body");
   body.replaceChildren();
@@ -3283,6 +3321,7 @@ window.addEventListener("resize", function () {
 });
 Promise.all([loadProgress(), loadArchive()]).then(function () {
   table.loading = false;
+  backfillSoloCounts();
   if (saved.table && saved.table.players && saved.table.players.length) restoreTable();
   renderSaveStatus();
   renderUnitToggle();
