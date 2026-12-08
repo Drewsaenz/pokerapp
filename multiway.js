@@ -229,8 +229,8 @@
   var PRE_ORDER = ["UTG", "UTG+1", "UTG+2", "LJ", "HJ", "CO", "BTN", "SB", "BB"];
   var POST_ORDER = ["SB", "BB", "UTG", "UTG+1", "UTG+2", "LJ", "HJ", "CO", "BTN"];
   var HERO_HANDS = ["KK", "QQ", "JJ", "TT", "99", "AKs", "AKo", "AQs", "AQo", "AJs", "KQs"];
-  var settings = { callers: "mixed", spot: "mixed", hand: "mixed", reveal: true };
-  var stats = { reps: 0, right: 0, close: 0, byType: { lead: [0, 0], checked: [0, 0] }, streak: 0, best: 0 };
+  var settings = { source: "random", callers: "mixed", spot: "mixed", hand: "mixed", reveal: true };
+  var stats = { reps: 0, right: 0, close: 0, byType: { lead: [0, 0], checked: [0, 0], real: [0, 0] }, streak: 0, best: 0 };
   var spot = null;
 
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -255,7 +255,100 @@
     return cls !== "air" || Math.random() < 0.35;
   }
 
+  // ===== REAL LODGE HANDS (turn and river spots from footage; see multiway-hands.js) =====
+  var RANKS = "23456789TJQKA", SUIT_LETTERS = "shdc";
+  function parseCard(t) { return { rank: RANKS.indexOf(t[0]), suit: SUIT_LETTERS.indexOf(t[1]) }; }
+  function parseCards(str) { return str.trim().split(/\s+/).map(parseCard); }
+
+  // "AA", "AKs", "AQo", "AK", "22-JJ", "A2s-A5s", "K9o-KJo", each with an optional ":weight"
+  function rangeHands(str) {
+    var out = [];
+    str.split(",").forEach(function (tok) {
+      tok = tok.trim(); if (!tok) return;
+      var w = 1, parts = tok.split(":");
+      if (parts.length > 1) w = parseFloat(parts[1]);
+      var t = parts[0];
+      if (t.indexOf("-") !== -1) {
+        var ab = t.split("-"), a = ab[0], b = ab[1];
+        if (a[0] === a[1]) {
+          for (var r = Math.min(RANKS.indexOf(a[0]), RANKS.indexOf(b[0])); r <= Math.max(RANKS.indexOf(a[0]), RANKS.indexOf(b[0])); r++) out.push([RANKS[r] + RANKS[r], w]);
+        } else {
+          var lo = Math.min(RANKS.indexOf(a[1]), RANKS.indexOf(b[1])), hi = Math.max(RANKS.indexOf(a[1]), RANKS.indexOf(b[1]));
+          for (var k = lo; k <= hi; k++) out.push([a[0] + RANKS[k] + (a[2] || ""), w]);
+        }
+      } else out.push([t, w]);
+    });
+    return out;
+  }
+  function buildRealRange(str, dead) {
+    var combos = [], cum = [], total = 0;
+    rangeHands(str).forEach(function (hw) {
+      var n = hw[0], w = hw[1];
+      if (!(w > 0)) return;
+      var r1 = RANKS.indexOf(n[0]), r2 = RANKS.indexOf(n[1]);
+      for (var s1 = 0; s1 < 4; s1++) for (var s2 = 0; s2 < 4; s2++) {
+        if (r1 === r2 && s2 <= s1) continue;
+        if (r1 !== r2 && n[2] === "s" && s1 !== s2) continue;
+        if (r1 !== r2 && n[2] === "o" && s1 === s2) continue;
+        var c1 = { rank: r1, suit: s1 }, c2 = { rank: r2, suit: s2 };
+        if (dead[cardKey(c1)] || dead[cardKey(c2)]) continue;
+        total += w; combos.push([c1, c2]); cum.push(total);
+      }
+    });
+    return { combos: combos, cum: cum, total: total };
+  }
+
+  // Hero's share of the pot against every opponent's range, running out the rest of the board
+  function realEquity(sp, iters) {
+    var fixed = {};
+    sp.hole.concat(sp.board).forEach(function (c) { fixed[cardKey(c)] = true; });
+    var ranges = sp.villains.map(function (v) { return buildRealRange(v.range, fixed); });
+    var share = 0, n = 0, beatsAll = 0;
+    for (var it = 0; it < iters; it++) {
+      var used = Object.assign({}, fixed), hands = [], ok = true;
+      for (var k = 0; k < ranges.length; k++) {
+        var h = sampleFrom(ranges[k], used);
+        if (!h) { ok = false; break; }
+        used[cardKey(h[0])] = true; used[cardKey(h[1])] = true;
+        hands.push(h);
+      }
+      if (!ok) continue;
+      var deck = shuffle(fullDeck().filter(function (c) { return !used[cardKey(c)]; }));
+      var board = sp.board.concat(deck.slice(0, 5 - sp.board.length));
+      var mine = evaluate(sp.hole.concat(board)), best = mine, winners = 1, heroWins = true;
+      hands.forEach(function (x) {
+        var c = compare(evaluate(x.concat(board)), best);
+        if (c > 0) { best = evaluate(x.concat(board)); winners = 1; heroWins = false; } else if (c === 0) winners++;
+      });
+      if (heroWins) { share += 1 / winners; if (winners === 1) beatsAll++; }
+      n++;
+    }
+    return { eq: n ? share / n : 0 };
+  }
+
+  var realQueue = [];
+  function newRealSpot() {
+    if (!realQueue.length) realQueue = shuffle(REAL_SPOTS.map(function (x, i) { return i; }));
+    var sc = REAL_SPOTS[realQueue.pop()];
+    var villains = sc.villains.map(function (v) { return Object.assign({}, v); });
+    var toCall = Math.max(0, Math.max.apply(null, villains.map(function (v) { return v.bet || 0; })) - (sc.heroBet || 0));
+    var potNow = sc.potBefore + (sc.heroBet || 0) + villains.reduce(function (a, v) { return a + (v.bet || 0); }, 0);
+    spot = { real: sc, hole: parseCards(sc.hero.cards), board: parseCards(sc.board), villains: villains, heroPos: sc.hero.pos,
+      heroStack: sc.hero.stack, potNow: potNow, toCall: Math.min(toCall, sc.hero.stack), choice: null, analysis: null };
+    render();
+  }
+
+  function gradeReal(choice) {
+    var s = spot, sc = s.real;
+    var a = realEquity(s, 2500);
+    var res = { a: a, best: sc.best, ok: sc.ok || [] };
+    if (s.toCall) res.needed = s.toCall / (s.potNow + s.toCall);
+    res.result = choice === res.best ? "right" : (res.ok.indexOf(choice) !== -1 ? "close" : "wrong");
+    return res;
+  }
+
   function newSpot() {
+    if (settings.source === "real") return newRealSpot();
     var hole, flop, tries = 0;
     do {
       hole = heroHoleFor(pickOf(HERO_HANDS));
@@ -424,9 +517,10 @@
   function choose(choice) {
     if (!spot || spot.choice) return;
     spot.choice = choice;
-    spot.analysis = grade(choice);
+    spot.analysis = spot.real ? gradeReal(choice) : grade(choice);
     stats.reps += 1;
-    var key = spot.type === "lead" ? "lead" : "checked";
+    var key = spot.real ? "real" : (spot.type === "lead" ? "lead" : "checked");
+    if (!stats.byType[key]) stats.byType[key] = [0, 0];
     stats.byType[key][1] += 1;
     if (spot.analysis.result === "right") { stats.right += 1; stats.byType[key][0] += 1; stats.streak += 1; stats.best = Math.max(stats.best, stats.streak); }
     else { stats.streak = 0; if (spot.analysis.result === "close") stats.close += 1; }
@@ -470,6 +564,7 @@
     renderSettings();
     renderStats();
     if (!spot) return;
+    if (spot.real) return renderReal();
     var s = spot;
     var done = !!s.choice;
     var lead = s.villains.find(function (v) { return v.act === "lead"; });
@@ -608,7 +703,85 @@
       "with players behind you in the pot only when they'd call. Live player tendencies are modelled, so treat the numbers as close, not exact."));
   }
 
+  function renderReal() {
+    var s = spot, sc = s.real, done = !!s.choice;
+    var streetName = { flop: "Flop", turn: "Turn", river: "River" }[sc.street];
+    $("spot-line").textContent = "Real Lodge hand · " + sc.title + " · " + streetName + " · Pot " + money(s.potNow) +
+      (s.toCall ? " · To call " + money(s.toCall) : "") + " · Your stack " + money(s.heroStack);
+    var row = $("opponents");
+    row.replaceChildren();
+    s.villains.forEach(function (v) {
+      var plate = el("div", "opp " + (v.bet ? "lead" : "check") + (done ? " done" : ""));
+      var head = el("div", "opp-head");
+      head.append(el("strong", null, v.name), el("span", "opp-pos", v.pos));
+      plate.append(head);
+      plate.append(el("span", "opp-style " + v.style.toLowerCase(), STYLES[v.style].label));
+      var cards = el("div", "opp-cards");
+      cards.append(backEl("sm"), backEl("sm"));
+      plate.append(cards);
+      plate.append(el("span", "opp-act", v.act));
+      row.append(plate);
+    });
+    var board = $("board");
+    board.replaceChildren();
+    s.board.forEach(function (c) { board.append(cardEl(c, "lg")); });
+    $("board-note").textContent = sc.line;
+    var mine = $("hero-cards");
+    mine.replaceChildren();
+    s.hole.forEach(function (c) { mine.append(cardEl(c, "xl")); });
+    $("hero-has").textContent = handName(evaluate(s.hole.concat(s.board)));
+    $("hero-stack").textContent = "Your stack " + money(s.heroStack) + " behind · " + s.heroPos;
+
+    var box = $("controls");
+    box.replaceChildren();
+    var crow = el("div", "controls-row");
+    sc.options.forEach(function (o) {
+      var b = el("button", "btn " + (o[0] === "fold" ? "fold" : (o[0] === "call" || o[0] === "check" ? "call" : "raise")), o[1]);
+      b.type = "button"; b.dataset.key = o[2];
+      if (done) { b.disabled = true; if (s.analysis.best === o[0]) b.classList.add("best"); if (s.choice === o[0]) b.classList.add("picked"); }
+      b.addEventListener("click", function () { choose(o[0]); });
+      crow.append(b);
+    });
+    box.append(crow);
+    if (done) {
+      var next = el("button", "btn primary big", "Next hand");
+      next.type = "button"; next.id = "next-spot";
+      next.addEventListener("click", newSpot);
+      var nrow = el("div", "controls-row");
+      nrow.append(next);
+      box.append(nrow, el("p", "controls-note", "Space for the next hand."));
+    } else {
+      box.append(el("p", "controls-note", "Keys: " + sc.options.map(function (o) { return o[2].toUpperCase() + " " + o[1].toLowerCase(); }).join(" · ")));
+    }
+
+    var res = $("result");
+    res.replaceChildren();
+    if (!done) {
+      res.append(el("p", "muted", "A real spot from Lodge $1/2 footage (" + sc.source + "). Read the line under the board, then decide."));
+      return;
+    }
+    var r = s.analysis;
+    var label = {};
+    sc.options.forEach(function (o) { label[o[0]] = o[1]; });
+    var head2 = el("div", "result-head " + r.result);
+    head2.append(el("span", "result-title", r.result === "right" ? "Right play" : (r.result === "close" ? "Close, but not best" : "Not this time")),
+      el("span", "result-sub", "Best: " + label[r.best]));
+    res.append(head2);
+    var nums = el("dl", "nums");
+    var items = [["Your equity", pctText(r.a.eq)]];
+    if (r.needed !== undefined) items.push(["Needed to call", pctText(r.needed)]);
+    items.push(["Players", String(s.villains.length + 1)]);
+    items.forEach(function (t) { var d = el("div"); d.append(el("dt", null, t[0]), el("dd", null, t[1])); nums.append(d); });
+    res.append(nums);
+    res.append(el("p", "why", sc.why));
+    res.append(el("p", "why", "What happened: " + sc.happened));
+    res.append(el("p", "muted small", "Equity is against the range each player would have here, with the rest of the board run out. " +
+      sc.filled + " Source: " + sc.source + "."));
+  }
+
   function renderSettings() {
+    $("set-source").value = settings.source;
+    ["set-callers", "set-spot", "set-hand"].forEach(function (id) { $(id).closest(".field").hidden = settings.source === "real"; });
     [["set-callers", "callers"], ["set-spot", "spot"], ["set-hand", "hand"]].forEach(function (x) { $(x[0]).value = settings[x[1]]; });
   }
 
@@ -618,19 +791,20 @@
     var t = stats.byType;
     [["Reps", String(stats.reps)], ["Best play", stats.reps ? pctText(stats.right / stats.reps) : "–"], ["Streak", String(stats.streak)], ["Best streak", String(stats.best)]]
       .forEach(function (x) { var d = el("div"); d.append(el("dt", null, x[0]), el("dd", null, x[1])); dl.append(d); });
-    $("stats-split").textContent = stats.reps ? "Facing a lead: " + (t.lead[1] ? pctText(t.lead[0] / t.lead[1]) + " of " + t.lead[1] : "–") +
+    var rl = t.real || [0, 0];
+    $("stats-split").textContent = stats.reps ? (rl[1] ? "Real hands: " + pctText(rl[0] / rl[1]) + " of " + rl[1] + " · " : "") + "Facing a lead: " + (t.lead[1] ? pctText(t.lead[0] / t.lead[1]) + " of " + t.lead[1] : "–") +
       " · Checked to you: " + (t.checked[1] ? pctText(t.checked[0] / t.checked[1]) + " of " + t.checked[1] : "–") + (stats.close ? " · Close calls: " + stats.close : "") : "";
   }
 
   // ===== WIRING =====
-  [["set-callers", "callers"], ["set-spot", "spot"], ["set-hand", "hand"]].forEach(function (x) {
+  [["set-source", "source"], ["set-callers", "callers"], ["set-spot", "spot"], ["set-hand", "hand"]].forEach(function (x) {
     $(x[0]).addEventListener("change", function () { settings[x[1]] = $(x[0]).value; save(); newSpot(); });
   });
   $("reset-drill").addEventListener("click", function () {
     var b = $("reset-drill");
     if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Tap again to reset"; return; }
     b.dataset.armed = ""; b.textContent = "Reset stats";
-    stats = { reps: 0, right: 0, close: 0, byType: { lead: [0, 0], checked: [0, 0] }, streak: 0, best: 0 };
+    stats = { reps: 0, right: 0, close: 0, byType: { lead: [0, 0], checked: [0, 0], real: [0, 0] }, streak: 0, best: 0 };
     save(); render();
   });
   document.addEventListener("keydown", function (e) {
@@ -643,7 +817,7 @@
     if (b && !b.disabled) { e.preventDefault(); b.click(); }
   });
 
-  window.multiwayDrill = { evaluate: evaluate, classify: classify, equity: equity, state: function () { return spot; }, stats: function () { return stats; }, newSpot: newSpot, choose: choose };
+  window.multiwayDrill = { evaluate: evaluate, classify: classify, equity: equity, state: function () { return spot; }, realEquity: realEquity, parseCards: parseCards, stats: function () { return stats; }, newSpot: newSpot, choose: choose };
 
   load();
   newSpot();

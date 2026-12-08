@@ -534,9 +534,9 @@ function renderLimpGlance() {
     b.addEventListener("click", function () { lpCount = n; renderLimpGlance(); });
     pick.append(b);
   });
-  var iso = 13 + 4 * lpCount;
+  var iso = 17 + 5 * lpCount;
   $("limp-note").textContent = "Live $1/2, 100bb+. With " + (lpCount === 3 ? "3 or more limpers" : lpCount + (lpCount === 1 ? " limper" : " limpers")) +
-    ", isolate to about $" + iso + " ($13 plus $4 per limper). Over-limping costs $2.";
+    ", isolate to about $" + iso + " ($17 plus $5 per limper; the Lodge coach says $20-25 over one limper, $25+ over two). Over-limping costs $2.";
   var host = $("limp-glance");
   host.replaceChildren();
   ["UTG+1", "UTG+2", "LJ", "HJ", "CO", "BTN", "SB", "BB"].forEach(function (seat) {

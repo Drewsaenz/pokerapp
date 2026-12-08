@@ -764,19 +764,19 @@ select:focus-visible, input:focus-visible, .btn:focus-visible, .hand-row:focus-v
 
 .chips { display: inline-flex; align-items: flex-end; gap: 1px; }
 .chip-col { display: inline-flex; flex-direction: column-reverse; }
-.chip {
+.chips .chip {
   --c: #f1ede2; --s: #3f7fc4;
   display: block; width: 15px; height: 6px; border-radius: 7px / 3px;
   background: repeating-linear-gradient(90deg, var(--c) 0 4px, var(--s) 4px 6px);
   border: 1px solid rgba(0, 0, 0, 0.5);
   box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.25);
 }
-.chip + .chip { margin-bottom: -2px; }
-.chip:last-child { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(0, 0, 0, 0.25); }
-.chip.c5 { --c: #c0392b; --s: #f6f2e6; }
-.chip.c25 { --c: #2e9e57; --s: #f6f2e6; }
-.chip.c100 { --c: #1d1f24; --s: #d9d4c6; }
-.chip.c500 { --c: #7a4fc0; --s: #f3d98a; }
+.chips .chip + .chip { margin-bottom: -2px; }
+.chips .chip:last-child { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(0, 0, 0, 0.25); }
+.chips .chip.c5 { --c: #c0392b; --s: #f6f2e6; }
+.chips .chip.c25 { --c: #2e9e57; --s: #f6f2e6; }
+.chips .chip.c100 { --c: #1d1f24; --s: #d9d4c6; }
+.chips .chip.c500 { --c: #7a4fc0; --s: #f3d98a; }
 
 .bet-chip {
   background: none; border: none; padding: 0; border-radius: 0;
@@ -793,7 +793,7 @@ select:focus-visible, input:focus-visible, .btn:focus-visible, .hand-row:focus-v
 }
 @media (max-width: 640px) {
   .seat-cards .avatar { width: 24px; height: 24px; margin-right: -8px; box-shadow: 0 0 0 1.5px #0a120d, 0 0 0 2.5px rgba(227, 179, 65, 0.6); }
-  .chip { width: 12px; height: 5px; }
+  .chips .chip { width: 12px; height: 5px; }
   .bet-amt { font-size: 10px; padding: 0 5px; }
   .felt::after { inset: 20% 16%; }
 }
@@ -826,7 +826,7 @@ select:focus-visible, input:focus-visible, .btn:focus-visible, .hand-row:focus-v
 
 /* Chips as stacked discs seen from above the rail */
 .chips { gap: 2px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5)); }
-.chip {
+.chips .chip {
   width: 17px; height: 10px; border-radius: 50%;
   background:
     radial-gradient(ellipse at 50% 42%, var(--c) 0 46%, transparent 47%),
@@ -834,8 +834,8 @@ select:focus-visible, input:focus-visible, .btn:focus-visible, .hand-row:focus-v
   border: 1px solid rgba(0, 0, 0, 0.55); border-bottom: 3px solid color-mix(in srgb, var(--c) 55%, #000);
   box-shadow: none;
 }
-.chip + .chip { margin-bottom: -8px; }
-.chip:last-child { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+.chips .chip + .chip { margin-bottom: -8px; }
+.chips .chip:last-child { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); }
 
 /* Two-line seat plates */
 .seat-plate { padding: 4px 8px 5px; border-radius: 10px; border-color: rgba(255, 255, 255, 0.1); box-shadow: 0 2px 0 #050806, 0 7px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.09); }
@@ -868,8 +868,8 @@ select:focus-visible, input:focus-visible, .btn:focus-visible, .hand-row:focus-v
 .win-hand { color: #cfe4d6; }
 @media (max-width: 640px) {
   .table-wrap { padding-bottom: 26px; }
-  .chip { width: 13px; height: 8px; border-bottom-width: 2px; }
-  .chip + .chip { margin-bottom: -6px; }
+  .chips .chip { width: 13px; height: 8px; border-bottom-width: 2px; }
+  .chips .chip + .chip { margin-bottom: -6px; }
   .seat-plate { padding: 3px 5px 4px; }
   .seat-pos { font-size: 8.5px; }
   .seat-style { display: none; }

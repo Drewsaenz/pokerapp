@@ -17,7 +17,7 @@ Read this first. It explains what this app is, how its strategy and bots work, a
 | Page | What it does |
 | --- | --- |
 | **Practice Table** (`holdem.html`) | Full 9-handed hands against 8 bots. Cash, Live $1/2 or tournament modes. Grades every pre-flop decision against the chart and sends hands to Claude for review. |
-| **Multiway Drill** (`multiway.html`) | You raised, 2–7 players called, and on the flop someone leads into you or it's checked to you. Shows every stack, the effective stack and SPR. Graded on equity against everyone still in. |
+| **Multiway Drill** (`multiway.html`) | You raised, 2–7 players called, and on the flop someone leads into you or it's checked to you. Shows every stack, the effective stack and SPR. Graded on equity against everyone still in. A "Real Lodge hands" mode adds twelve flop, turn and river decisions rebuilt from Lodge footage, with the coach's answer. |
 | **Pre-Flop Simulator** (`simulator.html`) | Quick pre-flop quiz across positions, stack depths and tournament stages. |
 | **Range Charts** (`charts.html`) | Positions, opening ranges, a range explorer and player-type cheat sheets. |
 | **Dealer Hold'em** (`dealer.html`) | A trainer for the casino table game where you play against the dealer (standard rules: Ante, Blind and Trips bets; 4×/2×/1× betting), graded against basic strategy and exact river math. |
@@ -49,8 +49,8 @@ Hands are ranked once (169 hand types), and each spot uses a percentage of all 1
   - Raise and a 3-bet in front of you: 4-bet AA, KK and AK. Call QQ in position only. Fold the rest, JJ included.
   - Facing a limp-reraise: 4-bet AA and KK, call QQ and AK, fold everything else.
 - **Live $1/2 adjustments:**
-  - Open to about $12–15; isolate limpers with about $12 plus $4 per limper.
-  - Facing limpers: isolate strong hands to about $13 + $4 per limper; over-limp ($2) pairs, suited aces and suited connectors (more of them from early seats, since late seats isolate most hands they play); fold the rest. The BB raises its top 10% over limpers and checks the rest.
+  - Open to about $12–15; isolate limpers with about $17 plus $5 per limper ($22 over one, $27 over two, from a Lodge coach).
+  - Facing limpers: isolate strong hands to about $17 + $5 per limper; over-limp ($2) pairs, suited aces and suited connectors (more of them from early seats, since late seats isolate most hands they play); fold the rest. The BB raises its top 10% over limpers and checks the rest.
   - Fold dominated offsuit hands from early position.
   - With a raise and a call in front of you, 3-bet or fold offsuit hands.
   - Call a 3-bet tightly: flat QQ, JJ and AQs out of position, and fold offsuit hands.
@@ -74,13 +74,15 @@ There are four styles. In Live mode the table leans heavily toward Stations and 
   - They estimate each opponent's range from that opponent's actions.
   - They simulate about 200 run-outs to get their equity, without seeing anyone's cards.
   - They then bet, call or fold at frequencies set by their style.
+- **Live mode is tuned from Lodge footage** (about 210 logged hands): $10-15 standard opens, bigger only over straddles or limpers; about 3.9 players per flop; normal re-raises get called; facing big turn and river bets it depends on the player (36 Lodge streams: called about half the time, and the callers usually lost): Stations and short stacks call down, Nits and TAGs fold one pair, and a late raise reads as the nuts; passive players' small late bets are weak probes that fold to a raise.
+- **Table moods (Live):** Typical, Passive (limpers and callers), Wild (aggressive regulars) and Action game (like the Lodge streams with a "nit game" side bet: $20-30 opens, little limping, re-raises called, wide pre-flop all-ins). The hand history's first line names the mood.
 - **Live mode extras:**
   - Opens are $10–15 most of the time and $20–40 about a quarter of the time.
   - About 30% of hands have a straddle: usually $5, sometimes $10 or $20.
   - Lots of limping and limp-calling, so pots often go multiway (about 3.3 players see the flop).
   - Passive bots size bets by strength: a big bet means a strong hand.
   - Premiums sometimes limp in order to re-raise.
-  - Everyone calls down a bit lighter, and only LAGs bluff much.
+  - Everyone calls down a bit lighter, and only LAGs bluff much, mostly as flop and turn raises; river bluffs are rare.
 - **Stacks:** about a third of the table has already won when you sit down, and about 1 in 6 has $500–900.
 
 ## Reading the hand histories the player pastes
@@ -101,6 +103,7 @@ Pre-flop chart reference (Facing a raise): Hero chose Call, chart says Call. ...
 - **Each street has a "Hero has" note** giving Hero's made hand and draws. Trust it, and don't invent draws Hero doesn't have. On a paired board, "one pair (the board's pair isn't Hero's)" means Hero does **not** have a real two pair.
 - **"Stacks behind"** lists every live player's remaining stack. A bet marked "that is all of X's remaining stack" was the most that player could call, so judge whether betting was right, not its size.
 - **The chart reference line** tells you what the app's chart wanted before the flop.
+- **Chart on or off:** the player can hide the chart while playing. Archived hands carry `chartOff` (true when the chart was hidden) and `chart` (match, close or miss). Judge their pre-flop skill by the chart-off hands; with the chart showing, matching it proves little.
 
 ## Coaching conventions the player likes
 

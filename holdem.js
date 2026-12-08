@@ -290,7 +290,8 @@ function readSettings() {
     levelLength: parseInt($("set-level").value, 10),
     tableSize: $("set-size").value,
     speed: $("set-speed").value,
-    seat: $("set-seat").value
+    seat: $("set-seat").value,
+    mood: $("set-mood").value
   };
 }
 
@@ -325,6 +326,12 @@ function syncSettingsVisibility() {
   var cash = $("set-mode").value !== "tournament";
   $("field-depth").hidden = !cash;
   $("field-level").hidden = cash;
+  $("field-mood").hidden = $("set-mode").value !== "live";
+}
+
+// Live table mood: "passive", "typical", "wild" or "action" (the streamed nit-game tables)
+function liveMood() {
+  return (table.settings && table.settings.mood) || "typical";
 }
 
 function blinds() {
@@ -385,7 +392,7 @@ function makePlayer(name, stack, isHero) {
   return {
     name: name, stack: stack, isHero: isHero, cards: [], folded: false, allIn: false,
     bet: 0, total: 0, startStack: stack, pos: "", lastAction: "", shown: false, won: 0,
-    style: isHero ? null : randomStyle(isLive()), range: null, aggr: 0
+    style: isHero ? null : randomStyle(isLive(), liveMood()), range: null, aggr: 0
   };
 }
 
@@ -508,7 +515,7 @@ async function playHand() {
     p.cards = a.rank >= c.rank ? [a, c] : [c, a];
     p.folded = false; p.allIn = false; p.bet = 0; p.total = 0;
     p.startStack = p.stack; p.pos = positionOf(seat); p.lastAction = ""; p.shown = false; p.won = 0;
-    p.range = { pct: 1, shove: false }; p.aggr = 0;
+    p.range = { pct: 1, shove: false }; p.aggr = 0; p.probe = null;
   });
 
   var hero = players()[HERO_SEAT];
@@ -549,6 +556,7 @@ async function playHand() {
     replayOf: replay ? replay.no : null,
     source: replay || null,
     heroActed: false,
+    mood: isLive() ? liveMood() : null,
     unassisted: !hintsOn
   };
   table.viewing = table.hand;
@@ -558,11 +566,14 @@ async function playHand() {
   post(seatOfPos("SB"), b.sb, "small blind");
   post(seatOfPos("BB"), b.bb, "big blind");
   // Live rooms: the first seat after the blinds sometimes posts a $5 straddle and acts last pre-flop
-  if (isLive() && seatCount() >= 4 && rand() < 0.3) {
+  var mood = liveMood();
+  if (isLive() && seatCount() >= 4 && rand() < (mood === "wild" ? 0.45 : (mood === "passive" ? 0.18 : (mood === "action" ? 0.3 : 0.28)))) {
     var straddler = actingOrder("preflop")[0];
     // Mostly $5, sometimes $10 or $20, like the Lodge streams
     var roll = rand();
-    var size = Math.round(b.bb * (roll < 0.7 ? 2.5 : (roll < 0.9 ? 5 : 10)));
+    var size = mood === "wild" ? Math.round(b.bb * (roll < 0.6 ? 2.5 : (roll < 0.85 ? 5 : 10)))
+      : mood === "action" ? Math.round(b.bb * (roll < 0.7 ? 2.5 : (roll < 0.9 ? 5 : 10)))
+      : Math.round(b.bb * (roll < 0.86 ? 2.5 : (roll < 0.94 ? 5 : 10)));
     if (players()[straddler].stack > size * 8) {
       table.hand.straddle = size;
       table.hand.straddleSeat = straddler;
@@ -677,6 +688,10 @@ function undoLastHand() {
     if (verdict) {
       session.charted = Math.max(0, session.charted - 1);
       if (verdict !== "miss") session.onChart = Math.max(0, session.onChart - 1);
+      if (h.unassisted) {
+        session.soloCharted = Math.max(0, (session.soloCharted || 0) - 1);
+        if (verdict !== "miss") session.soloOnChart = Math.max(0, (session.soloOnChart || 0) - 1);
+      }
     }
   }
   if (saved.curve.length) saved.curve.pop();
@@ -1133,8 +1148,15 @@ function straddleMult(h) {
 // open big and still go multiway). Over a straddle, a multiple of it. Plus $3-5 per limper.
 function liveOpenTo() {
   var h = table.hand;
+  // Action games (36 Lodge streams): a median open near $20-25, $15-30 normal, sometimes $40+
+  if (h.mood === "action") {
+    var act = h.straddle ? h.straddle * (straddleMult(h) + 0.5 + rand() * 1.5)
+      : h.bb * (rand() < 0.15 ? 18 + rand() * 7 : 8 + rand() * 6);
+    return Math.round(act + limperCount() * h.bb * (1 + rand()));
+  }
   var base = h.straddle ? h.straddle * (straddleMult(h) + rand() * 1.5)
-    : h.bb * (rand() < 0.25 ? 10 + rand() * 10 : 5 + rand() * 2.5);
+    : h.bb * (rand() < (h.mood === "wild" ? 0.3 : 0.08) ? 10 + rand() * 6 : 5 + rand() * 2.5);
+  if (h.mood === "wild") base *= 1.4;
   return Math.round(base + limperCount() * h.bb * (1.5 + rand()));
 }
 
@@ -1219,27 +1241,42 @@ function botPreflop(seat, ctx) {
     var rec = styledPreflop(seat, ctx, sc);
     if (live && sc.stack !== "short") {
       // Stations raise only their best hands and limp the rest
-      if (ctx.raises === 0 && rec === "Raise" && p.style === "CALL" && pPlay > 0.06) rec = "Call";
+      if (ctx.raises === 0 && rec === "Raise" && p.style === "CALL" && pPlay > (table.hand.mood === "action" ? 0.2 : 0.06)) rec = "Call";
       // Early on, a premium (AA, KK, AK) sometimes limps, planning to re-raise when someone raises
       if (ctx.raises === 0 && rec === "Raise" && ["AA", "KK", "AKs", "AKo"].indexOf(hand) !== -1 &&
           positionGroup(p.pos) !== "late" && p.pos !== "SB" && rand() < 0.25) rec = "Call";
       // Loose players limp in, and over-limp behind other limpers
-      if (ctx.raises === 0 && rec === "Fold" && pPlay <= (LIVE_LIMP[p.style] || 0) + (limperCount() ? 0.08 : 0)) rec = "Call";
+      if (ctx.raises === 0 && rec === "Fold" && pPlay <= ((LIVE_LIMP[p.style] || 0) + (limperCount() ? 0.08 : 0)) *
+          (table.hand.mood === "action" ? 0.3 : 1) + (table.hand.mood === "passive" ? 0.08 : 0)) rec = "Call";
+      // Action games: the loose players raise first in instead of limping
+      if (table.hand.mood === "action" && ctx.raises === 0 && rec === "Fold" && p.style === "LAG" && pPlay <= 0.3 && rand() < 0.6) rec = "Raise";
+      // Wild tables: aggressive players re-raise light instead of calling
+      if ((table.hand.mood === "wild" || table.hand.mood === "action") && ctx.raises === 1 && rec === "Call" && (p.style === "LAG" || p.style === "TAG") &&
+          pPlay <= (p.style === "LAG" ? (table.hand.mood === "action" ? 0.2 : 0.14) : (table.hand.mood === "action" ? 0.1 : 0.07)) &&
+          rand() < (table.hand.mood === "action" ? 0.55 : 0.35)) rec = "3-Bet";
       // Passive players 3-bet only premiums (JJ+, AK); the rest of their 3-bets become calls
       if (rec === "3-Bet" && (p.style === "CALL" || p.style === "NIT") && pPlay > 0.035) rec = "Call";
+      // Big pairs sometimes just flat a raise to trap
+      if (rec === "3-Bet" && (hand === "AA" || hand === "KK") && rand() < 0.18) rec = "Call";
       // Facing a raise: call wide, wider still after limping and with more players in
       if (ctx.raises === 1 && rec === "Fold") {
         var blindIn = p.pos === "BB" ? bb : (p.pos === "SB" ? table.hand.sb : 0);
         var limped = p.bet > blindIn;
-        var loose = (LIVE_CALL[p.style] || 0.15) * (limped ? 1.4 : 1) * (ctx.toCall <= bb * 8 ? 1 : 0.5) +
-          0.04 * callersOfBet(seat, ctx);
+        var loose = (LIVE_CALL[p.style] || 0.15) * (limped ? 1.4 : 1) * (ctx.toCall <= bb * 8 ? 1 : (table.hand.mood === "wild" || table.hand.mood === "action" ? (ctx.toCall <= bb * 20 ? 0.95 : 0.6) : (ctx.toCall <= bb * 14 ? 0.7 : 0.4))) +
+          0.08 * callersOfBet(seat, ctx);
+        // Action games: a $20-30 open still drew three or four callers
+        if (table.hand.mood === "action") loose = loose * 1.35 + 0.04;
         if (pPlay <= Math.min(loose, 0.6)) rec = "Call";
       }
     }
     if (rec === "All-In") return { type: "raise", to: maxTo };
     if (rec === "Call") return { type: "call" };
     if (rec === "Raise") return sizedRaise(seat, ctx, live && sc.stack !== "short" ? liveOpenTo() : bb * ((sc.stack === "short" ? 2.1 : 2.5) + limperCount()));
-    if (rec === "3-Bet") return sizedRaise(seat, ctx, reraiseTo(seat, ctx));
+    if (rec === "3-Bet") {
+      var threeTo = reraiseTo(seat, ctx);
+      if (live && (hand === "AA" || hand === "KK") && rand() < 0.3) threeTo *= 2.5 + rand() * 1.5;
+      return sizedRaise(seat, ctx, threeTo);
+    }
     if (ctx.toCall === 0) return { type: "check" };
     if (ctx.raises === 0 && p.pos === "SB" && limperCount() > 0 && pPlay <= 0.35) return { type: "call" };
     return { type: "fold" };
@@ -1255,6 +1292,8 @@ function botPreflop(seat, ctx) {
     // Calling off a stack: priced against the raiser, tighter for every player already in
     var required = callPrice(seat, ctx);
     var continuePct = clamp((0.55 - required) * 0.45 * styleOf(p).call, 0.02, 0.35) * shrink;
+    // Action games: pre-flop stack-offs with 88-TT, AJ and AQ were routine
+    if (live && table.hand.mood === "action") continuePct = Math.min(0.4, continuePct * 1.7);
     return pShove <= continuePct ? { type: "call" } : { type: "fold" };
   }
   // Facing a 3-bet or more: a narrow, fixed calling band that doesn't widen as the pot grows.
@@ -1262,6 +1301,13 @@ function botPreflop(seat, ctx) {
   var blindPost = p.pos === "BB" ? table.hand.bb : (p.pos === "SB" ? table.hand.sb : 0);
   var invested = p.bet > blindPost;
   var band = (invested ? 0.05 : 0.012) * styleOf(p).call * shrink;
+  if (live && ctx.raises === 2) {
+    var smallThree = ctx.currentBet <= bb * 45;
+    var sticky = smallThree ? (invested ? 0.16 : 0.05) : (invested ? 0.04 : 0.008);
+    band = sticky * styleOf(p).call * Math.pow(0.75, callers);
+    // Action games: about 60% of 3-bets got called, by hands as weak as ATo and suited connectors
+    if (table.hand.mood === "action") band *= 1.6;
+  }
   return pPlay <= 0.025 + band ? { type: "call" } : { type: "fold" };
 }
 
@@ -1292,10 +1338,11 @@ function heroActsAfter(seat) {
   return order.indexOf(players()[HERO_SEAT].pos) > order.indexOf(players()[seat].pos);
 }
 
-// Live isolation size: $12-15 (4-5x a straddle) plus about $4 per limper
+// Live isolation size, from the Lodge coach reviews: $20-25 over one limper, $25+ over two
+// ($17 plus $5 per limper; over a straddle, 4-5x it plus $5 per limper)
 function liveIsoSize() {
   var h = table.hand;
-  return Math.round((h.straddle ? h.straddle * straddleMult(h) : h.bb * 6.5) + limperCount() * h.bb * 2);
+  return Math.round((h.straddle ? h.straddle * straddleMult(h) : h.bb * 8.5) + limperCount() * h.bb * 2.5);
 }
 
 // Live $1/2 adjustments on top of the online-style chart
@@ -1344,7 +1391,12 @@ function liveAdjust(base, sc, rec, ctx) {
   var callers = callersOfBet(HERO_SEAT, ctx);
   var threeBet = rec.lines[0];
   var callTop = rec.lines[1];
-  var bigOpen = ctx.currentBet >= h.bb * 5;
+  // Action games: opens of $20-30 are the norm and come from much wider ranges (the loose players ran
+  // 45-88% VPIP on the streams), and they call re-raises light. So re-raise more hands for value and
+  // don't treat a $25 open as "big".
+  var action = h.mood === "action";
+  if (action) { threeBet = Math.min(0.1, threeBet * 1.75); callTop = Math.max(callTop * 1.4, threeBet + 0.04); }
+  var bigOpen = ctx.currentBet >= h.bb * (action ? 15 : 5);
   var shrink = Math.pow(0.7, callers) * (bigOpen ? 0.8 : 1);
   var callLine = threeBet + (callTop - threeBet) * shrink;
   // Deep in a live game, pairs (anywhere) and suited speculative hands (in position) can call to hit a big hand
@@ -1363,8 +1415,10 @@ function liveAdjust(base, sc, rec, ctx) {
   } else if (!speculativeCall) {
     out.explanation = "Live $1/2: the " + sc.opener + " opened to " + fmtChips(ctx.currentBet) +
       (callers ? " and " + callers + (callers === 1 ? " player has" : " players have") + " already called" : "") +
-      ". Big live opens and multiway pots shrink your calling range: 3-bet about the top " + pct(threeBet) +
-      " for value and call only about the next " + pct(callLine - threeBet) + ". " + hand + " is in the top " + pct(p) + ".";
+      (action ? ". Action game: these openers raise far more hands than a normal chart and call re-raises light, so re-raise a wider value range, about the top " + pct(threeBet) +
+        ", and call about the next " + pct(callLine - threeBet) + ". "
+        : ". Big live opens and multiway pots shrink your calling range: 3-bet about the top " + pct(threeBet) +
+        " for value and call only about the next " + pct(callLine - threeBet) + ". ") + hand + " is in the top " + pct(p) + ".";
   } else {
     out.explanation = "Live $1/2: " + hand + " is outside the normal calling range, but deep-stacked " +
       (hand.length === 2 ? "pairs set-mine" : "suited hands play") + " well in multiway pots where opponents pay off big hands. Call" +
@@ -1531,11 +1585,16 @@ function raisePresets(ctx) {
   var list = [];
   if (ctx.street === "preflop") {
     if (ctx.raises === 0 && table.hand.live) {
-      // Live sizes: $12 / $15 (or a multiple of the straddle) plus $4 per limper
+      // Live sizes: $12 / $15 unopened ($15 / $20 in an action game), or a multiple of the straddle.
+      // Over limpers, the coach's isolation sizes: $17 plus $5 per limper, and one bigger.
       var unit = table.hand.straddle;
-      var perLimper = limperCount() * bb * 2;
+      var limps = limperCount();
+      var perLimper = limps * bb * 2.5;
       var m = unit ? straddleMult(table.hand) : 0;
-      [unit ? unit * m : bb * 6, unit ? unit * (m + 1) : bb * 7.5].forEach(function (to) {
+      var act = table.hand.mood === "action";
+      var sizes = unit ? [unit * m, unit * (m + 1)]
+        : limps ? [bb * 8.5, bb * 11] : (act ? [bb * 7.5, bb * 10] : [bb * 6, bb * 7.5]);
+      sizes.forEach(function (to) {
         to = Math.round(to + perLimper);
         list.push({ label: fmtChips(to), to: to });
       });
@@ -1545,7 +1604,7 @@ function raisePresets(ctx) {
       list.push({ label: "3bb", to: bb * (3 + limpers) });
     } else {
       // Standard re-raise size for position and callers, plus a bigger option
-      var std = reraiseTo(HERO_SEAT, ctx);
+      var std = reraiseTo(HERO_SEAT, ctx) * (table.hand.live && ctx.raises === 1 ? 1.3 : 1);
       var big = std + ctx.currentBet * (ctx.raises === 1 ? 1 : 0.5);
       list.push({ label: "standard", to: std });
       list.push({ label: "big", to: big });
@@ -2296,7 +2355,9 @@ function archiveEntry(h) {
     net: round1(h.heroNet / h.bb),
     text: historyText(h),
     review: h.review || null,
-    verdict: grade ? grade.label : null
+    verdict: grade ? grade.label : null,
+    chartOff: !!h.unassisted,
+    chart: chartVerdict(h)
   };
 }
 
@@ -2453,7 +2514,9 @@ function historyLines(h) {
   var bb = h.bb;
   var lines = [];
   var game = h.mode === "live"
-    ? "Live $1/2 cash game in a Texas card room (big opens, lots of limping, multiway pots), blinds $" + h.sb + "/$" + h.bb +
+    ? "Live $1/2 cash game in a Texas card room (" + (h.mood === "wild" ? "an aggressive table tonight: bigger opens, more re-raises and bluffs"
+        : h.mood === "passive" ? "a passive table tonight: lots of limping, small bets, few bluffs"
+        : h.mood === "action" ? "an action game tonight: $20-30 opens, little limping, re-raises get called, wide all-ins" : "lots of limping, multiway pots") + "), blinds $" + h.sb + "/$" + h.bb +
       (h.straddle ? ", $" + h.straddle + " straddle posted by the " + h.seats[h.straddleSeat].pos + (h.straddleSeat === HERO_SEAT ? " (Hero)" : "") : "")
     : h.mode === "cash"
     ? "Cash game, blinds $" + h.sb + "/$" + h.bb
@@ -2823,6 +2886,11 @@ function recordHand(h) {
     if (verdict) {
       session.charted += 1;
       if (verdict !== "miss") session.onChart += 1;
+      // Hands played with the chart hidden are counted separately: that's the honest score
+      if (h.unassisted) {
+        session.soloCharted = (session.soloCharted || 0) + 1;
+        if (verdict !== "miss") session.soloOnChart = (session.soloOnChart || 0) + 1;
+      }
     }
     session.lastAt = Date.now();
   }
@@ -2830,6 +2898,21 @@ function recordHand(h) {
   saveTable();
   archiveAdd(archiveEntry(h));
   renderProgress();
+}
+
+// Sessions saved before chart-off hands were counted separately: rebuild what we can from the saved hands
+function backfillSoloCounts() {
+  saved.sessions.forEach(function (sess) {
+    if (sess.soloCharted !== undefined) return;
+    sess.soloCharted = 0; sess.soloOnChart = 0;
+    saved.recent.forEach(function (h) {
+      if (h.sessionId !== sess.id || !h.unassisted) return;
+      var v = chartVerdict(h);
+      if (!v) return;
+      sess.soloCharted += 1;
+      if (v !== "miss") sess.soloOnChart += 1;
+    });
+  });
 }
 
 function restoreTable() {
@@ -2854,6 +2937,8 @@ function restoreTable() {
   if (!t.settings.tableSize) t.settings.tableSize = "9";
   if (!t.settings.seat) t.settings.seat = "rotate";
   $("set-seat").value = t.settings.seat;
+  if (!t.settings.mood) t.settings.mood = "typical";
+  $("set-mood").value = t.settings.mood;
   $("set-size").value = t.settings.tableSize;
   table.players = t.players.map(function (x) {
     var p = makePlayer(x.name, x.stack, x.isHero);
@@ -3011,6 +3096,18 @@ function renderProgress() {
 
   renderCurve($("chart-plot"), saved.curve);
 
+  // All-time chart score split by whether the chart was showing
+  var soloN = sessions.reduce(function (t, x) { return t + (x.soloCharted || 0); }, 0);
+  var soloOk = sessions.reduce(function (t, x) { return t + (x.soloOnChart || 0); }, 0);
+  var split = $("progress-split");
+  if (!split) { split = el("p", "chart-split"); split.id = "progress-split"; stats.after(split); }
+  var helpedN = charted - soloN, helpedOk = onChart - soloOk;
+  split.hidden = !charted;
+  split.textContent = !charted ? "" : (soloN
+    ? "Chart off: " + Math.round(soloOk / soloN * 100) + "% on chart (" + soloN + " hands) · Chart on: " +
+      (helpedN ? Math.round(helpedOk / helpedN * 100) + "% (" + helpedN + ")" : "–")
+    : "All " + charted + " graded hands so far were played with the chart showing. Turn Chart off to test yourself.");
+
   var body = $("sessions-body");
   body.replaceChildren();
   var played = sessions.filter(function (x) { return x.hands > 0; }).slice(0, 8);
@@ -3146,7 +3243,7 @@ function renderSetupHint() {
   var s = realTable().settings;
   var next = readSettings();
   var changed = !!s && table.players.length > 0 &&
-    (next.mode !== s.mode || next.tableSize !== s.tableSize ||
+    (next.mode !== s.mode || next.tableSize !== s.tableSize || (next.mode === "live" && next.mood !== (s.mood || "typical")) ||
      (next.mode !== "tournament" && next.cashDepth !== s.cashDepth) ||
      (next.mode === "tournament" && next.levelLength !== s.levelLength));
   hint.hidden = !changed;
@@ -3158,7 +3255,7 @@ function renderSetupHint() {
 }
 
 $("set-mode").addEventListener("change", function () { syncSettingsVisibility(); renderSetupHint(); });
-["set-size", "set-depth", "set-level"].forEach(function (id) { $(id).addEventListener("change", renderSetupHint); });
+["set-size", "set-depth", "set-level", "set-mood"].forEach(function (id) { $(id).addEventListener("change", renderSetupHint); });
 function renderUnitToggle() {
   var tournament = !!table.settings && !isCash();
   document.querySelectorAll("#unit-toggle button").forEach(function (b) {
@@ -3283,6 +3380,7 @@ window.addEventListener("resize", function () {
 });
 Promise.all([loadProgress(), loadArchive()]).then(function () {
   table.loading = false;
+  backfillSoloCounts();
   if (saved.table && saved.table.players && saved.table.players.length) restoreTable();
   renderSaveStatus();
   renderUnitToggle();

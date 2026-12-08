@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Multiway post-flop drill for live $1/2: you raised, the field called, and someone leads into you. Decide, then see your equity against everyone still in." />
+    <meta name="description" content="Multiway post-flop drill for live $1/2: random flop spots, plus real turn and river hands from Lodge footage. Decide, then see your equity against everyone still in." />
     <title>Multiway Drill</title>
     <link rel="stylesheet" href="dealer.css?v=31" />
     <link rel="stylesheet" href="multiway.css?v=33" />
@@ -23,6 +23,13 @@
     <main class="layout">
       <section class="play">
         <form class="setup" onsubmit="return false">
+          <div class="field">
+            <label for="set-source">Spots</label>
+            <select id="set-source" title="Random flops: generated flop spots. Real Lodge hands: turn, river and flop decisions rebuilt from Lodge $1/2 footage, with the coach's answer.">
+              <option value="random">Random flops</option>
+              <option value="real">Real Lodge hands</option>
+            </select>
+          </div>
           <div class="field">
             <label for="set-callers">Callers</label>
             <select id="set-callers">
@@ -94,6 +101,7 @@
     </main>
 
     <script src="engine.js?v=31"></script>
-    <script src="multiway.js?v=33"></script>
+    <script src="multiway-hands.js?v=38"></script>
+    <script src="multiway.js?v=38"></script>
   </body>
 </html>
