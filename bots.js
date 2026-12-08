@@ -34,8 +34,15 @@ const STYLE_WEIGHTS = [["TAG", 4], ["LAG", 2], ["NIT", 2], ["CALL", 2]];
 // A live $1/2 room is mostly recreational players: calling stations and loose players
 const LIVE_STYLE_WEIGHTS = [["TAG", 2], ["LAG", 2], ["NIT", 1], ["CALL", 5]];
 
-function randomStyle(live) {
-  var weights = live ? LIVE_STYLE_WEIGHTS : STYLE_WEIGHTS;
+// Live table moods, from Lodge footage: a passive limp-fest, the typical mix, or a table of aggressive regulars
+const LIVE_MOOD_WEIGHTS = {
+  passive: [["TAG", 1], ["LAG", 1], ["NIT", 2], ["CALL", 6]],
+  typical: LIVE_STYLE_WEIGHTS,
+  wild: [["TAG", 2], ["LAG", 5], ["NIT", 0.5], ["CALL", 2.5]]
+};
+
+function randomStyle(live, mood) {
+  var weights = live ? (LIVE_MOOD_WEIGHTS[mood] || LIVE_STYLE_WEIGHTS) : STYLE_WEIGHTS;
   var total = weights.reduce(function (s, w) { return s + w[1]; }, 0);
   var roll = rand() * total;
   for (var i = 0; i < weights.length; i++) {
@@ -275,7 +282,8 @@ function botPostflop(seat, ctx) {
   var sizeBoost = p.style === "LAG" ? 0.1 : 0;
   // Live rooms: people don't fold, so everyone calls down a bit lighter and only the LAGs bluff much
   var liveCall = h.live ? (p.style === "CALL" || p.style === "LAG" ? 0.05 : 0.03) : 0;
-  var liveBluff = h.live && p.style !== "LAG" ? 0.6 : 1;
+  var moodBluff = h.mood === "wild" ? 1.15 : (h.mood === "passive" ? 0.4 : 0.6);
+  var liveBluff = h.live ? (p.style === "LAG" ? (h.mood === "wild" ? 1.25 : 1) : moodBluff) : 1;
 
   // Lodge footage: sets and full houses often just check and call until late
   var liveSlow = h.live ? (p.style === "CALL" || p.style === "NIT" ? 0.2 : 0.08) : 0;

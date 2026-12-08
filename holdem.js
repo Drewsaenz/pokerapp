@@ -290,7 +290,8 @@ function readSettings() {
     levelLength: parseInt($("set-level").value, 10),
     tableSize: $("set-size").value,
     speed: $("set-speed").value,
-    seat: $("set-seat").value
+    seat: $("set-seat").value,
+    mood: $("set-mood").value
   };
 }
 
@@ -325,6 +326,12 @@ function syncSettingsVisibility() {
   var cash = $("set-mode").value !== "tournament";
   $("field-depth").hidden = !cash;
   $("field-level").hidden = cash;
+  $("field-mood").hidden = $("set-mode").value !== "live";
+}
+
+// Live table mood: "passive", "typical" or "wild"
+function liveMood() {
+  return (table.settings && table.settings.mood) || "typical";
 }
 
 function blinds() {
@@ -385,7 +392,7 @@ function makePlayer(name, stack, isHero) {
   return {
     name: name, stack: stack, isHero: isHero, cards: [], folded: false, allIn: false,
     bet: 0, total: 0, startStack: stack, pos: "", lastAction: "", shown: false, won: 0,
-    style: isHero ? null : randomStyle(isLive()), range: null, aggr: 0
+    style: isHero ? null : randomStyle(isLive(), liveMood()), range: null, aggr: 0
   };
 }
 
@@ -549,6 +556,7 @@ async function playHand() {
     replayOf: replay ? replay.no : null,
     source: replay || null,
     heroActed: false,
+    mood: isLive() ? liveMood() : null,
     unassisted: !hintsOn
   };
   table.viewing = table.hand;
@@ -558,11 +566,13 @@ async function playHand() {
   post(seatOfPos("SB"), b.sb, "small blind");
   post(seatOfPos("BB"), b.bb, "big blind");
   // Live rooms: the first seat after the blinds sometimes posts a $5 straddle and acts last pre-flop
-  if (isLive() && seatCount() >= 4 && rand() < 0.28) {
+  var mood = liveMood();
+  if (isLive() && seatCount() >= 4 && rand() < (mood === "wild" ? 0.45 : (mood === "passive" ? 0.18 : 0.28))) {
     var straddler = actingOrder("preflop")[0];
     // Mostly $5, sometimes $10 or $20, like the Lodge streams
     var roll = rand();
-    var size = Math.round(b.bb * (roll < 0.86 ? 2.5 : (roll < 0.94 ? 5 : 10)));
+    var size = mood === "wild" ? Math.round(b.bb * (roll < 0.6 ? 2.5 : (roll < 0.85 ? 5 : 10)))
+      : Math.round(b.bb * (roll < 0.86 ? 2.5 : (roll < 0.94 ? 5 : 10)));
     if (players()[straddler].stack > size * 8) {
       table.hand.straddle = size;
       table.hand.straddleSeat = straddler;
@@ -1138,7 +1148,8 @@ function straddleMult(h) {
 function liveOpenTo() {
   var h = table.hand;
   var base = h.straddle ? h.straddle * (straddleMult(h) + rand() * 1.5)
-    : h.bb * (rand() < 0.08 ? 10 + rand() * 6 : 5 + rand() * 2.5);
+    : h.bb * (rand() < (h.mood === "wild" ? 0.3 : 0.08) ? 10 + rand() * 6 : 5 + rand() * 2.5);
+  if (h.mood === "wild") base *= 1.4;
   return Math.round(base + limperCount() * h.bb * (1.5 + rand()));
 }
 
@@ -1228,7 +1239,11 @@ function botPreflop(seat, ctx) {
       if (ctx.raises === 0 && rec === "Raise" && ["AA", "KK", "AKs", "AKo"].indexOf(hand) !== -1 &&
           positionGroup(p.pos) !== "late" && p.pos !== "SB" && rand() < 0.25) rec = "Call";
       // Loose players limp in, and over-limp behind other limpers
-      if (ctx.raises === 0 && rec === "Fold" && pPlay <= (LIVE_LIMP[p.style] || 0) + (limperCount() ? 0.08 : 0)) rec = "Call";
+      if (ctx.raises === 0 && rec === "Fold" && pPlay <= (LIVE_LIMP[p.style] || 0) + (limperCount() ? 0.08 : 0) +
+          (table.hand.mood === "passive" ? 0.08 : 0)) rec = "Call";
+      // Wild tables: aggressive players re-raise light instead of calling
+      if (table.hand.mood === "wild" && ctx.raises === 1 && rec === "Call" && (p.style === "LAG" || p.style === "TAG") &&
+          pPlay <= (p.style === "LAG" ? 0.14 : 0.07) && rand() < 0.35) rec = "3-Bet";
       // Passive players 3-bet only premiums (JJ+, AK); the rest of their 3-bets become calls
       if (rec === "3-Bet" && (p.style === "CALL" || p.style === "NIT") && pPlay > 0.035) rec = "Call";
       // Big pairs sometimes just flat a raise to trap
@@ -1237,7 +1252,7 @@ function botPreflop(seat, ctx) {
       if (ctx.raises === 1 && rec === "Fold") {
         var blindIn = p.pos === "BB" ? bb : (p.pos === "SB" ? table.hand.sb : 0);
         var limped = p.bet > blindIn;
-        var loose = (LIVE_CALL[p.style] || 0.15) * (limped ? 1.4 : 1) * (ctx.toCall <= bb * 8 ? 1 : (ctx.toCall <= bb * 14 ? 0.7 : 0.4)) +
+        var loose = (LIVE_CALL[p.style] || 0.15) * (limped ? 1.4 : 1) * (ctx.toCall <= bb * 8 ? 1 : (table.hand.mood === "wild" ? (ctx.toCall <= bb * 20 ? 0.95 : 0.6) : (ctx.toCall <= bb * 14 ? 0.7 : 0.4))) +
           0.08 * callersOfBet(seat, ctx);
         if (pPlay <= Math.min(loose, 0.6)) rec = "Call";
       }
@@ -2470,7 +2485,8 @@ function historyLines(h) {
   var bb = h.bb;
   var lines = [];
   var game = h.mode === "live"
-    ? "Live $1/2 cash game in a Texas card room (big opens, lots of limping, multiway pots), blinds $" + h.sb + "/$" + h.bb +
+    ? "Live $1/2 cash game in a Texas card room (" + (h.mood === "wild" ? "an aggressive table tonight: bigger opens, more re-raises and bluffs"
+        : h.mood === "passive" ? "a passive table tonight: lots of limping, small bets, few bluffs" : "lots of limping, multiway pots") + "), blinds $" + h.sb + "/$" + h.bb +
       (h.straddle ? ", $" + h.straddle + " straddle posted by the " + h.seats[h.straddleSeat].pos + (h.straddleSeat === HERO_SEAT ? " (Hero)" : "") : "")
     : h.mode === "cash"
     ? "Cash game, blinds $" + h.sb + "/$" + h.bb
@@ -2891,6 +2907,8 @@ function restoreTable() {
   if (!t.settings.tableSize) t.settings.tableSize = "9";
   if (!t.settings.seat) t.settings.seat = "rotate";
   $("set-seat").value = t.settings.seat;
+  if (!t.settings.mood) t.settings.mood = "typical";
+  $("set-mood").value = t.settings.mood;
   $("set-size").value = t.settings.tableSize;
   table.players = t.players.map(function (x) {
     var p = makePlayer(x.name, x.stack, x.isHero);
@@ -3195,7 +3213,7 @@ function renderSetupHint() {
   var s = realTable().settings;
   var next = readSettings();
   var changed = !!s && table.players.length > 0 &&
-    (next.mode !== s.mode || next.tableSize !== s.tableSize ||
+    (next.mode !== s.mode || next.tableSize !== s.tableSize || (next.mode === "live" && next.mood !== (s.mood || "typical")) ||
      (next.mode !== "tournament" && next.cashDepth !== s.cashDepth) ||
      (next.mode === "tournament" && next.levelLength !== s.levelLength));
   hint.hidden = !changed;
@@ -3207,7 +3225,7 @@ function renderSetupHint() {
 }
 
 $("set-mode").addEventListener("change", function () { syncSettingsVisibility(); renderSetupHint(); });
-["set-size", "set-depth", "set-level"].forEach(function (id) { $(id).addEventListener("change", renderSetupHint); });
+["set-size", "set-depth", "set-level", "set-mood"].forEach(function (id) { $(id).addEventListener("change", renderSetupHint); });
 function renderUnitToggle() {
   var tournament = !!table.settings && !isCash();
   document.querySelectorAll("#unit-toggle button").forEach(function (b) {
