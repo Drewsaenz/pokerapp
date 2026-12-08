@@ -1391,7 +1391,12 @@ function liveAdjust(base, sc, rec, ctx) {
   var callers = callersOfBet(HERO_SEAT, ctx);
   var threeBet = rec.lines[0];
   var callTop = rec.lines[1];
-  var bigOpen = ctx.currentBet >= h.bb * 5;
+  // Action games: opens of $20-30 are the norm and come from much wider ranges (the loose players ran
+  // 45-88% VPIP on the streams), and they call re-raises light. So re-raise more hands for value and
+  // don't treat a $25 open as "big".
+  var action = h.mood === "action";
+  if (action) { threeBet = Math.min(0.1, threeBet * 1.75); callTop = Math.max(callTop * 1.4, threeBet + 0.04); }
+  var bigOpen = ctx.currentBet >= h.bb * (action ? 15 : 5);
   var shrink = Math.pow(0.7, callers) * (bigOpen ? 0.8 : 1);
   var callLine = threeBet + (callTop - threeBet) * shrink;
   // Deep in a live game, pairs (anywhere) and suited speculative hands (in position) can call to hit a big hand
@@ -1410,8 +1415,10 @@ function liveAdjust(base, sc, rec, ctx) {
   } else if (!speculativeCall) {
     out.explanation = "Live $1/2: the " + sc.opener + " opened to " + fmtChips(ctx.currentBet) +
       (callers ? " and " + callers + (callers === 1 ? " player has" : " players have") + " already called" : "") +
-      ". Big live opens and multiway pots shrink your calling range: 3-bet about the top " + pct(threeBet) +
-      " for value and call only about the next " + pct(callLine - threeBet) + ". " + hand + " is in the top " + pct(p) + ".";
+      (action ? ". Action game: these openers raise far more hands than a normal chart and call re-raises light, so re-raise a wider value range, about the top " + pct(threeBet) +
+        ", and call about the next " + pct(callLine - threeBet) + ". "
+        : ". Big live opens and multiway pots shrink your calling range: 3-bet about the top " + pct(threeBet) +
+        " for value and call only about the next " + pct(callLine - threeBet) + ". ") + hand + " is in the top " + pct(p) + ".";
   } else {
     out.explanation = "Live $1/2: " + hand + " is outside the normal calling range, but deep-stacked " +
       (hand.length === 2 ? "pairs set-mine" : "suited hands play") + " well in multiway pots where opponents pay off big hands. Call" +
