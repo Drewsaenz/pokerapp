@@ -508,7 +508,7 @@ async function playHand() {
     p.cards = a.rank >= c.rank ? [a, c] : [c, a];
     p.folded = false; p.allIn = false; p.bet = 0; p.total = 0;
     p.startStack = p.stack; p.pos = positionOf(seat); p.lastAction = ""; p.shown = false; p.won = 0;
-    p.range = { pct: 1, shove: false }; p.aggr = 0;
+    p.range = { pct: 1, shove: false }; p.aggr = 0; p.probe = null;
   });
 
   var hero = players()[HERO_SEAT];
@@ -558,11 +558,11 @@ async function playHand() {
   post(seatOfPos("SB"), b.sb, "small blind");
   post(seatOfPos("BB"), b.bb, "big blind");
   // Live rooms: the first seat after the blinds sometimes posts a $5 straddle and acts last pre-flop
-  if (isLive() && seatCount() >= 4 && rand() < 0.3) {
+  if (isLive() && seatCount() >= 4 && rand() < 0.28) {
     var straddler = actingOrder("preflop")[0];
     // Mostly $5, sometimes $10 or $20, like the Lodge streams
     var roll = rand();
-    var size = Math.round(b.bb * (roll < 0.7 ? 2.5 : (roll < 0.9 ? 5 : 10)));
+    var size = Math.round(b.bb * (roll < 0.86 ? 2.5 : (roll < 0.94 ? 5 : 10)));
     if (players()[straddler].stack > size * 8) {
       table.hand.straddle = size;
       table.hand.straddleSeat = straddler;
@@ -1138,7 +1138,7 @@ function straddleMult(h) {
 function liveOpenTo() {
   var h = table.hand;
   var base = h.straddle ? h.straddle * (straddleMult(h) + rand() * 1.5)
-    : h.bb * (rand() < 0.25 ? 10 + rand() * 10 : 5 + rand() * 2.5);
+    : h.bb * (rand() < 0.08 ? 10 + rand() * 6 : 5 + rand() * 2.5);
   return Math.round(base + limperCount() * h.bb * (1.5 + rand()));
 }
 
@@ -1231,19 +1231,25 @@ function botPreflop(seat, ctx) {
       if (ctx.raises === 0 && rec === "Fold" && pPlay <= (LIVE_LIMP[p.style] || 0) + (limperCount() ? 0.08 : 0)) rec = "Call";
       // Passive players 3-bet only premiums (JJ+, AK); the rest of their 3-bets become calls
       if (rec === "3-Bet" && (p.style === "CALL" || p.style === "NIT") && pPlay > 0.035) rec = "Call";
+      // Big pairs sometimes just flat a raise to trap
+      if (rec === "3-Bet" && (hand === "AA" || hand === "KK") && rand() < 0.18) rec = "Call";
       // Facing a raise: call wide, wider still after limping and with more players in
       if (ctx.raises === 1 && rec === "Fold") {
         var blindIn = p.pos === "BB" ? bb : (p.pos === "SB" ? table.hand.sb : 0);
         var limped = p.bet > blindIn;
-        var loose = (LIVE_CALL[p.style] || 0.15) * (limped ? 1.4 : 1) * (ctx.toCall <= bb * 8 ? 1 : 0.5) +
-          0.04 * callersOfBet(seat, ctx);
+        var loose = (LIVE_CALL[p.style] || 0.15) * (limped ? 1.4 : 1) * (ctx.toCall <= bb * 8 ? 1 : (ctx.toCall <= bb * 14 ? 0.7 : 0.4)) +
+          0.08 * callersOfBet(seat, ctx);
         if (pPlay <= Math.min(loose, 0.6)) rec = "Call";
       }
     }
     if (rec === "All-In") return { type: "raise", to: maxTo };
     if (rec === "Call") return { type: "call" };
     if (rec === "Raise") return sizedRaise(seat, ctx, live && sc.stack !== "short" ? liveOpenTo() : bb * ((sc.stack === "short" ? 2.1 : 2.5) + limperCount()));
-    if (rec === "3-Bet") return sizedRaise(seat, ctx, reraiseTo(seat, ctx));
+    if (rec === "3-Bet") {
+      var threeTo = reraiseTo(seat, ctx);
+      if (live && (hand === "AA" || hand === "KK") && rand() < 0.3) threeTo *= 2.5 + rand() * 1.5;
+      return sizedRaise(seat, ctx, threeTo);
+    }
     if (ctx.toCall === 0) return { type: "check" };
     if (ctx.raises === 0 && p.pos === "SB" && limperCount() > 0 && pPlay <= 0.35) return { type: "call" };
     return { type: "fold" };
@@ -1266,6 +1272,11 @@ function botPreflop(seat, ctx) {
   var blindPost = p.pos === "BB" ? table.hand.bb : (p.pos === "SB" ? table.hand.sb : 0);
   var invested = p.bet > blindPost;
   var band = (invested ? 0.05 : 0.012) * styleOf(p).call * shrink;
+  if (live && ctx.raises === 2) {
+    var smallThree = ctx.currentBet <= bb * 45;
+    var sticky = smallThree ? (invested ? 0.16 : 0.05) : (invested ? 0.04 : 0.008);
+    band = sticky * styleOf(p).call * Math.pow(0.75, callers);
+  }
   return pPlay <= 0.025 + band ? { type: "call" } : { type: "fold" };
 }
 
@@ -1549,7 +1560,7 @@ function raisePresets(ctx) {
       list.push({ label: "3bb", to: bb * (3 + limpers) });
     } else {
       // Standard re-raise size for position and callers, plus a bigger option
-      var std = reraiseTo(HERO_SEAT, ctx);
+      var std = reraiseTo(HERO_SEAT, ctx) * (table.hand.live && ctx.raises === 1 ? 1.3 : 1);
       var big = std + ctx.currentBet * (ctx.raises === 1 ? 1 : 0.5);
       list.push({ label: "standard", to: std });
       list.push({ label: "big", to: big });

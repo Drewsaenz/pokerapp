@@ -74,6 +74,7 @@ There are four styles. In Live mode the table leans heavily toward Stations and 
   - They estimate each opponent's range from that opponent's actions.
   - They simulate about 200 run-outs to get their equity, without seeing anyone's cards.
   - They then bet, call or fold at frequencies set by their style.
+- **Live mode is tuned from Lodge footage** (about 210 logged hands): $10-15 standard opens, bigger only over straddles or limpers; about 3.9 players per flop; normal re-raises get called; callers fold one pair to big turn and river bets but not to small ones; passive players' small late bets are weak probes that fold to a raise.
 - **Live mode extras:**
   - Opens are $10–15 most of the time and $20–40 about a quarter of the time.
   - About 30% of hands have a straddle: usually $5, sometimes $10 or $20.

@@ -46,8 +46,8 @@ function randomStyle(live) {
 }
 
 // Live play: how loosely each style limps first in, and calls a single raise (share of hands)
-const LIVE_LIMP = { TAG: 0, LAG: 0.3, NIT: 0.12, CALL: 0.45 };
-const LIVE_CALL = { TAG: 0.15, LAG: 0.3, NIT: 0.1, CALL: 0.45 };
+const LIVE_LIMP = { TAG: 0.04, LAG: 0.34, NIT: 0.16, CALL: 0.52 };
+const LIVE_CALL = { TAG: 0.23, LAG: 0.44, NIT: 0.16, CALL: 0.62 };
 
 function styleOf(p) {
   return BOT_STYLES[p.style] || BOT_STYLES.TAG;
@@ -277,12 +277,19 @@ function botPostflop(seat, ctx) {
   var liveCall = h.live ? (p.style === "CALL" || p.style === "LAG" ? 0.05 : 0.03) : 0;
   var liveBluff = h.live && p.style !== "LAG" ? 0.6 : 1;
 
+  // Lodge footage: sets and full houses often just check and call until late
+  var liveSlow = h.live ? (p.style === "CALL" || p.style === "NIT" ? 0.2 : 0.08) : 0;
   if (ctx.toCall === 0) {
-    if (equity >= monsterLine && !river && wet < 1.5 && rand() < st.slowplay) return { type: "check" };
+    p.probe = null;
+    if (equity >= monsterLine && !river && wet < 1.5 && rand() < st.slowplay + liveSlow) return { type: "check" };
     // Live passive players telegraph strength with size: big bets mean strong, small bets mean medium
     if (h.live && (p.style === "CALL" || p.style === "NIT")) {
       if (equity >= valueLine + 0.12 && rand() < st.valueBet) return betDecision(p, ctx, 0.8 + rand() * 0.25);
-      if (equity >= valueLine - 0.15 && equity < valueLine + 0.12 && rand() < 0.4) return betDecision(p, ctx, 0.3);
+      // The small "see where I'm at" bet with a medium hand; it gives up if raised
+      if (equity >= valueLine - 0.15 && equity < valueLine + 0.12 && rand() < 0.45) {
+        p.probe = ctx.street;
+        return betDecision(p, ctx, 0.2 + rand() * 0.15);
+      }
     }
     if (equity >= valueLine && rand() < st.valueBet) {
       return betDecision(p, ctx, (river || wet >= 1.5 ? 0.7 : 0.5) + sizeBoost);
@@ -304,10 +311,21 @@ function botPostflop(seat, ctx) {
   var required = ctx.toCall / (ctx.pot + ctx.toCall);
   var realize = river ? 1 : (ip ? 1 : 0.9);
   var implied = (!river && anyDraw && p.stack > ctx.toCall * 4) ? (strongDraw ? 0.08 : 0.04) : 0;
-  var effective = equity * realize + implied + st.callAdj + liveCall;
+  var looseness = st.callAdj + liveCall;
+  if (h.live) {
+    // Live callers are sticky against small and medium bets but give up one pair to big late bets
+    var before = Math.max(1, ctx.pot - ctx.toCall);
+    var frac = ctx.toCall / before;
+    var bigLate = ctx.street !== "flop" && ctx.toCall >= ctx.bb * 25 && frac >= 0.5;
+    if (bigLate) looseness = Math.min(looseness, 0.04) - (frac >= 0.9 ? 0.04 : 0);
+    else if (frac <= 0.3) looseness += 0.04;
+    // A probe bet that gets raised folds unless the hand is actually strong
+    if (p.probe === ctx.street && equity < valueLine + 0.1) { p.probe = null; return { type: "fold" }; }
+  }
+  var effective = equity * realize + implied + looseness;
   var canRaise = p.stack + p.bet > ctx.currentBet && p.stack > ctx.toCall;
 
-  if (canRaise && equity >= monsterLine && rand() < st.raiseValue) return raiseDecision(p, ctx, 3);
+  if (canRaise && equity >= monsterLine && rand() < st.raiseValue * (h.live && !river ? 1 - liveSlow : 1)) return raiseDecision(p, ctx, 3);
   if (canRaise && ctx.street === "flop" && strongDraw && opponents === 1 && rand() < 0.15 * st.bluff) {
     return raiseDecision(p, ctx, 3);
   }
