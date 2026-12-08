@@ -38,7 +38,10 @@ const LIVE_STYLE_WEIGHTS = [["TAG", 2], ["LAG", 2], ["NIT", 1], ["CALL", 5]];
 const LIVE_MOOD_WEIGHTS = {
   passive: [["TAG", 1], ["LAG", 1], ["NIT", 2], ["CALL", 6]],
   typical: LIVE_STYLE_WEIGHTS,
-  wild: [["TAG", 2], ["LAG", 5], ["NIT", 0.5], ["CALL", 2.5]]
+  wild: [["TAG", 2], ["LAG", 5], ["NIT", 0.5], ["CALL", 2.5]],
+  // The streamed "action" games: two or three loose-aggressive gamblers, about a third stations,
+  // and a couple of tight regulars (stream VPIPs ran 45-88% for the loose players, 14-26% for the tight)
+  action: [["TAG", 2], ["LAG", 3.5], ["NIT", 1], ["CALL", 3.5]]
 };
 
 function randomStyle(live, mood) {
@@ -282,8 +285,11 @@ function botPostflop(seat, ctx) {
   var sizeBoost = p.style === "LAG" ? 0.1 : 0;
   // Live rooms: people don't fold, so everyone calls down a bit lighter and only the LAGs bluff much
   var liveCall = h.live ? (p.style === "CALL" || p.style === "LAG" ? 0.05 : 0.03) : 0;
-  var moodBluff = h.mood === "wild" ? 1.15 : (h.mood === "passive" ? 0.4 : 0.6);
-  var liveBluff = h.live ? (p.style === "LAG" ? (h.mood === "wild" ? 1.25 : 1) : moodBluff) : 1;
+  var moodBluff = h.mood === "wild" ? 1.15 : (h.mood === "passive" ? 0.4 : (h.mood === "action" ? 0.5 : 0.6));
+  var liveBluff = h.live ? (p.style === "LAG" ? (h.mood === "wild" || h.mood === "action" ? 1.25 : 1) : moodBluff) : 1;
+  // Lodge streams: bluffs come from the one or two loosest players, mostly as flop and turn aggression.
+  // River bluffs were called about half the time, and tight players showed almost none.
+  var riverBluff = !h.live ? 1.2 : (p.style === "LAG" ? 0.9 : 0.5);
 
   // Lodge footage: sets and full houses often just check and call until late
   var liveSlow = h.live ? (p.style === "CALL" || p.style === "NIT" ? 0.2 : 0.08) : 0;
@@ -292,7 +298,8 @@ function botPostflop(seat, ctx) {
     if (equity >= monsterLine && !river && wet < 1.5 && rand() < st.slowplay + liveSlow) return { type: "check" };
     // Live passive players telegraph strength with size: big bets mean strong, small bets mean medium
     if (h.live && (p.style === "CALL" || p.style === "NIT")) {
-      if (equity >= valueLine + 0.12 && rand() < st.valueBet) return betDecision(p, ctx, 0.8 + rand() * 0.25);
+      // Streams: value bets up to about 70% pot got paid; some players under-size the nuts
+      if (equity >= valueLine + 0.12 && rand() < st.valueBet) return betDecision(p, ctx, 0.6 + rand() * 0.35);
       // The small "see where I'm at" bet with a medium hand; it gives up if raised
       if (equity >= valueLine - 0.15 && equity < valueLine + 0.12 && rand() < 0.45) {
         p.probe = ctx.street;
@@ -309,7 +316,7 @@ function botPostflop(seat, ctx) {
     if (!river && strongDraw && rand() < 0.45 * st.bluff * liveBluff) {
       return betDecision(p, ctx, 0.6 + sizeBoost);
     }
-    var bluffRate = 0.12 * st.bluff * liveBluff * (ip ? 1.3 : 0.8) * (river ? 1.2 : 1);
+    var bluffRate = 0.12 * st.bluff * liveBluff * (ip ? 1.3 : 0.8) * (river ? riverBluff : 1);
     if (opponents === 1 && equity < 0.25 && rand() < bluffRate) {
       return betDecision(p, ctx, (river ? 0.75 : 0.6) + sizeBoost);
     }
@@ -325,8 +332,16 @@ function botPostflop(seat, ctx) {
     var before = Math.max(1, ctx.pot - ctx.toCall);
     var frac = ctx.toCall / before;
     var bigLate = ctx.street !== "flop" && ctx.toCall >= ctx.bb * 25 && frac >= 0.5;
-    if (bigLate) looseness = Math.min(looseness, 0.04) - (frac >= 0.9 ? 0.04 : 0);
-    else if (frac <= 0.3) looseness += 0.04;
+    if (bigLate) {
+      // 36 Lodge streams: big turn and river bets got called about half the time, and it was the player:
+      // stations and short or committed stacks call down, tight players fold one pair, and the callers
+      // lost more often than they won.
+      var stick = { CALL: 0.16, LAG: 0.06, TAG: 0, NIT: -0.06 }[p.style] || 0;
+      looseness = Math.min(looseness, 0.04) + stick - (frac >= 0.9 ? 0.04 : 0);
+      if (p.stack <= ctx.toCall * 1.3) looseness += 0.05;
+    } else if (frac <= 0.3) looseness += 0.04;
+    // A raise on the turn or river reads as the nuts: everyone but the stations lets one pair go
+    if (ctx.street !== "flop" && ctx.raises >= 2 && p.style !== "CALL") looseness -= 0.06;
     // A probe bet that gets raised folds unless the hand is actually strong
     if (p.probe === ctx.street && equity < valueLine + 0.1) { p.probe = null; return { type: "fold" }; }
   }
@@ -334,7 +349,8 @@ function botPostflop(seat, ctx) {
   var canRaise = p.stack + p.bet > ctx.currentBet && p.stack > ctx.toCall;
 
   if (canRaise && equity >= monsterLine && rand() < st.raiseValue * (h.live && !river ? 1 - liveSlow : 1)) return raiseDecision(p, ctx, 3);
-  if (canRaise && ctx.street === "flop" && strongDraw && opponents === 1 && rand() < 0.15 * st.bluff) {
+  if (canRaise && !river && (ctx.street === "flop" || (h.live && p.style === "LAG")) && strongDraw &&
+      opponents <= (h.live && p.style === "LAG" ? 2 : 1) && rand() < 0.15 * st.bluff * (h.live ? liveBluff : 1)) {
     return raiseDecision(p, ctx, 3);
   }
   if (effective >= required) return { type: "call" };
