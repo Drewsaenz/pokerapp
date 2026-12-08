@@ -1925,6 +1925,121 @@ function renderRangeView() {
   box.append(head, body);
 }
 
+// ===== TIP =====
+// A clue for a close spot: where your hand stands against what the action says, plus the price.
+// It never names the play. Using one takes the hand out of the chart-off (unassisted) score.
+
+// What a bet or raise usually means, by the player's style (when you can see it), size and street
+function betRead(p, frac, isRaise, street) {
+  var known = styleShown(p);
+  var late = street === "turn" || street === "river";
+  var size = frac >= 0.9 ? "a pot-size bet" : frac >= 0.6 ? "a big bet" : frac >= 0.4 ? "a medium bet" : "a small bet";
+  var who = p.name + (known ? " (" + BOT_STYLES[p.style].label + ")" : "");
+  size += " on the " + street;
+  if (isRaise && late) return who + " raised on the " + street + ". At $1/2 a late raise is almost always two pair or better; bluff-raises here are rare.";
+  if (isRaise) return who + " raised. Flop raises are strong hands and big draws; the loose players raise draws more.";
+  if (!known) return who + " made " + size + ". You haven't pinned their type yet (tap their seat for a read). At $1/2, big late bets lean strong and small ones lean medium.";
+  if (p.style === "CALL" || p.style === "NIT") {
+    if (frac >= 0.6) return who + " made " + size + ". Passive players size up with strong hands: think two pair or better, sometimes a big draw.";
+    if (frac <= 0.35) return who + " made " + size + ". From a passive player that's usually a medium hand or a draw, not a monster" + (street === "river" ? "; on the river it's often a real but thin hand like top pair, weak kicker." : ".");
+    return who + " made " + size + ". From a passive player it's usually a real pair or better.";
+  }
+  if (p.style === "LAG") return who + " made " + size + ". Loose-aggressive players bet a wide mix: strong hands, draws and some bluffs.";
+  return who + " made " + size + ". A solid player's bet: usually a real hand or a good draw, with a few bluffs.";
+}
+
+function heroTip(ctx) {
+  var h = table.hand;
+  var me = players()[HERO_SEAT];
+  var bb = h.bb;
+  var lines = [];
+  var live = players().filter(function (p, s) { return s !== HERO_SEAT && !p.folded; });
+  var order = actingOrder(ctx.street);
+  var mine = order.indexOf(HERO_SEAT);
+  var behind = order.filter(function (s, i) { return i > mine && !players()[s].folded && !players()[s].allIn; }).length;
+
+  if (ctx.street === "preflop") {
+    var hand = handNotation(me.cards);
+    var p = handPercentile(hand, false);
+    lines.push(["Your hand", describeHolding(me.cards, []) + (p <= 0.5 ? ", in the top " + pct(p) + " of starting hands." : ", one of the weakest " + pct(1 - p) + " of starting hands.")]);
+    var rangePct, rangeWho;
+    if (ctx.raises === 0) {
+      var limpers = limperCount();
+      if (limpers) {
+        lines.push(["The action", limpers + (limpers === 1 ? " player limped" : " players limped") + ". Limps are mostly medium hands, small pairs and suited cards; most strong hands raise. " +
+          behind + (behind === 1 ? " player is" : " players are") + " still to act behind you."]);
+        rangePct = 0.35; rangeWho = "a limper's range";
+      } else if (ctx.toCall === 0) {
+        lines.push(["The action", "Nobody raised. Only limpers or the straddle in front of you; you can see a flop for free."]);
+      } else {
+        rangePct = OPEN_PCT[me.pos] || 0.2; rangeWho = "a normal opening range from the " + me.pos;
+        lines.push(["The action", "Folded to you in the " + me.pos + ", with " + behind + (behind === 1 ? " player" : " players") + " still to act behind you." +
+          (h.live ? " Live, offsuit hands that get dominated play worse in big multiway pots." : "")]);
+      }
+    } else {
+      var raiser = players()[ctx.lastRaiser];
+      var known = styleShown(raiser);
+      rangePct = (raiser.range && raiser.range.pct) || 0.15;
+      if (h.mood === "action" || h.mood === "wild") rangePct = Math.min(0.5, rangePct * 1.5);
+      if (known && (raiser.style === "LAG" || raiser.style === "CALL")) rangePct = Math.min(0.55, rangePct * 1.3);
+      if (known && raiser.style === "NIT") rangePct *= 0.75;
+      // An oversized raise is a stronger range than a normal-size one
+      var normalOpen = h.live ? (h.mood === "action" ? bb * 15 : bb * 9) : bb * 4;
+      if (ctx.raises === 1 && ctx.currentBet >= normalOpen * 2) rangePct *= 0.6;
+      var callers = callersOfBet(HERO_SEAT, ctx);
+      rangeWho = raiser.name + "'s range";
+      lines.push(["The action", raiser.name + " (" + raiser.pos + (known ? ", " + BOT_STYLES[raiser.style].label : "") + ") " +
+        (ctx.raises === 1 ? "raised" : "re-raised") + " to " + fmtBB(ctx.currentBet, bb) + (callers ? " and " + callers + (callers === 1 ? " player called" : " players called") : "") +
+        ". That's roughly the top " + pct(rangePct) + " of hands" + (ctx.raises >= 2 ? ", and re-raises at $1/2 are mostly big pairs and AK" : "") + "." +
+        (behind ? " " + behind + (behind === 1 ? " player" : " players") + " can still act behind you." : "")]);
+    }
+    if (rangePct) {
+      var where = p <= rangePct * 0.3 ? "near the top of " : p <= rangePct ? "inside " : (p <= rangePct * 1.5 && p <= rangePct + 0.1) ? "just outside " : "well below ";
+      lines.push(["Strength vs the action", "Your hand is " + where + rangeWho + "."]);
+    }
+    if (ctx.toCall > 0) {
+      var eff = effectiveStack(HERO_SEAT);
+      var call = Math.min(ctx.toCall, me.stack);
+      lines.push(["Price and stacks", "It costs " + fmtBB(call, bb) + " to continue; effective stacks are " + fmtBB(eff, bb) + ", about " + Math.round(eff / Math.max(1, call)) +
+        "× the call. Small pairs and suited hands want about 15× or more to play for a big hand."]);
+    }
+    return lines;
+  }
+
+  // After the flop
+  var board = h.board;
+  var wet = boardWetness(board);
+  lines.push(["Your hand", describeHolding(me.cards, board) + ". The board is " + (wet >= 1.5 ? "wet: lots of straight and flush draws around." : wet >= 0.5 ? "a bit connected." : "dry: few draws.")]);
+  var start = 0;
+  for (var i = h.actions.length - 1; i >= 0; i--) if (h.actions[i].type === "street") { start = h.actions[i].pot || 0; break; }
+  if (ctx.toCall > 0 && ctx.lastRaiser !== null && ctx.lastRaiser !== undefined) {
+    var bettor = players()[ctx.lastRaiser];
+    var frac = ctx.currentBet / Math.max(1, start);
+    lines.push(["The action", betRead(bettor, frac, ctx.raises >= 2, ctx.street)]);
+  } else {
+    var checked = h.actions.filter(function (a) { return a.street === ctx.street && a.type === "check"; }).length;
+    lines.push(["The action", (checked ? checked + (checked === 1 ? " player checked" : " players checked") + " to you. Checks are mostly medium hands and draws, though passive players slow-play big hands sometimes."
+      : "You're first to act.") + " " + live.length + (live.length === 1 ? " opponent is" : " opponents are") + " in the pot."]);
+  }
+  // Equity against the ranges the bots' model gives each opponent. Uses Math.random so it never
+  // disturbs the seeded deck (replays stay identical).
+  var saved = randSource;
+  randSource = Math.random;
+  var eq;
+  try { eq = estimateEquity(HERO_SEAT, 600); } finally { randSource = saved; }
+  var fair = 1 / (live.length + 1);
+  var eqText = "Against the hands their actions point to, you win about " + Math.round(eq * 100) + "% of the time (a rough estimate). Your fair share with " +
+    (live.length + 1) + " players is " + Math.round(fair * 100) + "%.";
+  if (ctx.toCall > 0) {
+    var c = Math.min(ctx.toCall, me.stack);
+    var need = c / (ctx.pot + c);
+    eqText += " Calling " + fmtBB(c, bb) + " into " + fmtBB(ctx.pot, bb) + " needs about " + Math.round(need * 100) + "%" +
+      (behind ? ", and " + behind + (behind === 1 ? " player" : " players") + " behind can still raise, so you need a bit more." : ".");
+  }
+  lines.push(["Equity and price", eqText]);
+  return lines;
+}
+
 function renderControls() {
   renderRangeView();
   var box = $("controls");
@@ -2047,6 +2162,32 @@ function renderControls() {
   }
   box.append(row);
 
+  // Tip: a clue about hand strength against the action, never the play itself
+  var tipRow = el("div", "tip-row");
+  var tipBtn = el("button", "btn ghost small tip-btn", pendingHero.tip ? "Hide tip" : "Tip");
+  tipBtn.type = "button";
+  tipBtn.dataset.key = "t";
+  tipBtn.title = "A clue for close spots: your hand strength against the action, the price and the stacks. It doesn't say what to do. Hands where you use a tip don't count toward your chart-off score.";
+  tipBtn.addEventListener("click", function () {
+    if (pendingHero.tip) { pendingHero.tip = null; pendingHero.tipHidden = true; renderControls(); return; }
+    pendingHero.tip = pendingHero.tipCache || (pendingHero.tipCache = heroTip(ctx));
+    h.tipped = true;
+    h.unassisted = false;
+    renderControls();
+  });
+  tipRow.append(tipBtn);
+  box.append(tipRow);
+  if (pendingHero.tip) {
+    var tipBox = el("div", "tip-box");
+    tipBox.setAttribute("aria-live", "polite");
+    pendingHero.tip.forEach(function (t) {
+      var line = el("p", "tip-line");
+      line.append(el("strong", null, t[0] + ": "), document.createTextNode(t[1]));
+      tipBox.append(line);
+    });
+    box.append(tipBox);
+  }
+
   if (canRaise) {
     var form = el("form", "custom-raise");
     var minTo = Math.min(maxTo, ctx.currentBet + ctx.minRaise);
@@ -2091,7 +2232,7 @@ function renderControls() {
     var armedWhy = guardArmedReason();
     box.insertBefore(el("p", "guard-note", (armedWhy ? armedWhy + " " : "") + "Tap the highlighted button again to confirm, or pick something else."), row);
   }
-  var note = el("p", "controls-note", "Keys: F fold · C check or call" + (ctx.street === "preflop" && hintsOn ? " · R range view" : "") + " · ");
+  var note = el("p", "controls-note", "Keys: F fold · C check or call · T tip" + (ctx.street === "preflop" && hintsOn ? " · R range view" : "") + " · ");
   var gt = el("button", "link-btn", "Misclick guard: " + (guardOn ? "on" : "off"));
   gt.type = "button";
   gt.title = "When on, off-chart pre-flop calls and raises, and anything over 25bb, need a second tap.";
@@ -2357,6 +2498,7 @@ function archiveEntry(h) {
     review: h.review || null,
     verdict: grade ? grade.label : null,
     chartOff: !!h.unassisted,
+    tipped: !!h.tipped,
     chart: chartVerdict(h)
   };
 }

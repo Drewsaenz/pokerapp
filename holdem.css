@@ -889,3 +889,14 @@ select:focus-visible, input:focus-visible, .btn:focus-visible, .hand-row:focus-v
   .seat-style { display: inline; font-size: 8px; letter-spacing: 0; }
   .seat-stack { flex-wrap: wrap; justify-content: center; gap: 0 4px; line-height: 1.15; }
 }
+
+/* Tip: a clue for close spots */
+.tip-row { display: flex; margin-top: 8px; }
+.tip-btn { font-size: 13px; padding: 5px 12px; }
+.tip-box {
+  margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+  background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid #d9b44a;
+}
+.tip-line { margin: 0 0 6px; font-size: 14px; line-height: 1.45; color: var(--text); }
+.tip-line:last-child { margin-bottom: 0; }
+.tip-line strong { color: #e8c766; font-weight: 600; }
