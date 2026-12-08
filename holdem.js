@@ -1394,13 +1394,16 @@ function liveAdjust(base, sc, rec, ctx) {
   // Action games: opens of $20-30 are the norm and come from much wider ranges (the loose players ran
   // 45-88% VPIP on the streams), and they call re-raises light. So re-raise more hands for value and
   // don't treat a $25 open as "big".
-  var action = h.mood === "action";
+  // Only for the usual-size opens: a raise of 20bb+ (say $102 over a $20 straddle) is a real range again.
+  var action = h.mood === "action" && ctx.currentBet <= h.bb * 20;
   if (action) { threeBet = Math.min(0.1, threeBet * 1.75); callTop = Math.max(callTop * 1.4, threeBet + 0.04); }
   var bigOpen = ctx.currentBet >= h.bb * (action ? 15 : 5);
-  var shrink = Math.pow(0.7, callers) * (bigOpen ? 0.8 : 1);
+  // Huge raises (25bb+) shrink the calling range again: you're paying a lot, usually out of position
+  var hugeOpen = ctx.currentBet >= h.bb * 25;
+  var shrink = Math.pow(0.7, callers) * (bigOpen ? 0.8 : 1) * (hugeOpen ? 0.5 : 1);
   var callLine = threeBet + (callTop - threeBet) * shrink;
   // Deep in a live game, pairs (anywhere) and suited speculative hands (in position) can call to hit a big hand
-  var setMine = sc.stackBB >= 100 && isSpeculative(hand) && (hand.length === 2 || late) && p <= 0.6;
+  var setMine = sc.stackBB >= 100 && sc.stackBB * h.bb >= ctx.toCall * 15 && isSpeculative(hand) && (hand.length === 2 || late) && p <= 0.6;
   var speculativeCall = false;
   var offsuitMultiway = false;
   if (p <= threeBet) out.action = "3-Bet";
