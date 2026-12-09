@@ -2043,11 +2043,29 @@ function heroTip(ctx) {
   return lines;
 }
 
+// Compact pre-flop verdict at the top of the action area, so phones don't scroll to the hand panel
+function preflopCheckStrip(h) {
+  if (!h || !h.checks || !h.checks.length) return null;
+  var strip = el("div", "pf-check");
+  h.checks.forEach(function (c) {
+    if (!c.you) return;
+    var verdict = checkVerdict(c.you, c.chart, c.effBB);
+    var line = el("p", "pf-check-line");
+    line.append(el("span", "chip " + verdict, verdict === "match" ? "✓ Matches chart" : verdict === "close" ? "≈ Close to chart" : "✗ Off chart"),
+      document.createTextNode(" " + (h.checks.length > 1 ? c.spot + ": " : "Pre-flop: ") + "you " + c.you.toLowerCase() + ", chart says " + c.chart.toLowerCase()));
+    if (c.explanation) line.title = c.explanation;
+    strip.append(line);
+  });
+  return strip.childNodes.length ? strip : null;
+}
+
 function renderControls() {
   renderRangeView();
   var box = $("controls");
   box.replaceChildren();
   var h = table.hand;
+  var strip = table.loading ? null : preflopCheckStrip(h);
+  if (strip) box.append(strip);
 
   if (table.loading) {
     box.append(el("p", "controls-note waiting", "Loading your saved table…"));
