@@ -131,6 +131,8 @@ select:focus-visible, input:focus-visible, .btn:focus-visible, .hand-row:focus-v
 .btn.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
 .btn.ghost:hover:not(:disabled) { color: var(--text); }
 .btn.big { padding: 12px 22px; font-size: 16px; }
+/* Fold and Deal next hand are the most-pressed buttons: same big size */
+.controls .btn.big { min-width: 11em; }
 .btn.wide { width: 100%; }
 .btn.fold { background: var(--fold); }
 .btn.check, .btn.call { background: var(--call); color: #1d1204; }
@@ -915,5 +917,10 @@ select:focus-visible, input:focus-visible, .btn:focus-visible, .hand-row:focus-v
   .controls .controls-info,
   .controls .controls-note { text-align: right; }
   .controls .range-toggle { align-self: flex-end; }
+  /* Between hands, Deal next hand sits on the far right */
+  .controls .controls-row.between,
+  .controls .controls-row.actions { flex-direction: row-reverse; justify-content: flex-start; }
+  /* Fold (and Deal next hand) on the far right, All-in furthest from the thumb */
+  .controls .pf-check-line { justify-content: flex-end; text-align: right; }
   .controls .custom-error:empty { display: none; }
 }

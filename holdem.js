@@ -2091,7 +2091,7 @@ function renderControls() {
 
   if (!table.running) {
     var hero = realTable().players[HERO_SEAT];
-    var row = el("div", "controls-row");
+    var row = el("div", "controls-row between");
     var next = el("button", "btn primary big", "Deal next hand");
     next.type = "button";
     next.id = "deal-next";
@@ -2154,7 +2154,7 @@ function renderControls() {
     " · Your stack " + fmtBB(me.stack, bb);
   box.append(info);
 
-  var row = el("div", "controls-row");
+  var row = el("div", "controls-row actions");
   function addBtn(label, cls, decision, key) {
     var b = el("button", "btn " + cls, label);
     b.type = "button";
@@ -2167,7 +2167,7 @@ function renderControls() {
     row.append(b);
     return b;
   }
-  if (ctx.toCall > 0) addBtn("Fold", "fold", { type: "fold" }, "f");
+  if (ctx.toCall > 0) addBtn("Fold", "fold big", { type: "fold" }, "f");
   if (ctx.toCall === 0) addBtn("Check", "check", { type: "check" }, "c");
   else addBtn("Call " + fmtBB(Math.min(ctx.toCall, me.stack), bb) + (me.stack <= ctx.toCall ? " (all-in)" : ""), "call", { type: "call" }, "c");
 
