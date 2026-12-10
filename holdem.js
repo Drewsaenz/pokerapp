@@ -66,9 +66,10 @@ function el(tag, className, text) {
 
 // Amounts show in big blinds or in dollars (chips in tournaments), per the player's choice.
 // Hand histories for Claude always use big blinds.
-let displayUnit = "bb";
+// Dollars by default (v45); a "bb" choice is remembered under a new key so older saved choices don't override it
+let displayUnit = "money";
 let historyMode = false;
-try { if (localStorage.getItem("pokerapp.unit") === "money") displayUnit = "money"; } catch (e) { /* default to bb */ }
+try { if (localStorage.getItem("pokerapp.unit2") === "bb") displayUnit = "bb"; } catch (e) { /* default to $ */ }
 
 function bbText(chips, bb) {
   var v = Math.round((chips / bb) * 10) / 10;
@@ -3471,7 +3472,7 @@ document.querySelectorAll("#hint-toggle button").forEach(function (b) {
 document.querySelectorAll("#unit-toggle button").forEach(function (b) {
   b.addEventListener("click", function () {
     displayUnit = b.dataset.unit;
-    try { localStorage.setItem("pokerapp.unit", displayUnit); } catch (e) { /* remembered for this visit only */ }
+    try { localStorage.setItem("pokerapp.unit2", displayUnit); } catch (e) { /* remembered for this visit only */ }
     renderUnitToggle();
     renderAll();
     renderPanel();

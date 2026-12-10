@@ -68,7 +68,7 @@ A 9-handed table where you play full hands against eight bots, then get feedback
   - estimate each opponent's range from that opponent's actions in the hand (an open, a 3-bet, a call, bets on earlier streets),
   - simulate a few hundred run-outs against those ranges to get their equity, without ever seeing your cards,
   - then value-bet, slow-play, c-bet, semi-bluff, bluff, raise, call or fold, at frequencies set by their style, sizing bets to the board.
-- **bb or $**: a switch in the options panel shows every amount in big blinds or in dollars ($1/$2 blinds, so 100bb is $200; chip counts in tournaments). Hand histories sent to Claude stay in big blinds. Buy-ins are listed in dollars ($200 default, up to $300).
+- **$ or bb**: a switch in the options panel shows every amount in dollars (the default) or in big blinds ($1/$2 blinds, so 100bb is $200; chip counts in tournaments). Hand histories sent to Claude stay in big blinds. Buy-ins are listed in dollars ($200 default, up to $300).
 - **Result on the table**: when a hand ends, a banner in the middle says who won, how much and with what hand ("Zara wins 364.5bb with Top pair (Kings), Ace kicker"), and the line above it switches to "You had …" or "You folded …".
 - **Table look**: a wood rail and textured felt, chip stacks for every bet and the pot (white $1, red $5, green $25, black $100, purple $500), larger avatars beside each player's cards, and restyled cards and dealer button. All drawn in CSS, no image files.
 - **Avatars and player reads**: every bot has a cartoon avatar drawn from its name (never from its style). Set **Types** to Hidden and the TAG / LAG / Nit / Station labels come off the seats and out of the histories sent to Claude. Tap a player for a scouting card with what you've seen them do this session (how often they play and raise before the flop, bets vs calls after it, showdowns), then guess their type. A guess reveals the label for the rest of the session, and the Session panel keeps your score.
@@ -119,7 +119,7 @@ On a hosted copy the Practice Table can't ask Claude for feedback in the page, s
 
 ## Updating the hosted site
 
-GitHub Pages lets browsers reuse cached files for up to 10 minutes, so each page links its scripts and stylesheets with a version tag (`holdem.js?v=44`). When you change any `.js` or `.css` file, bump the `?v=` number in `index.html`, `simulator.html` and `holdem.html`, and the version label in the Practice Table header, so visitors get the new code on their next load.
+GitHub Pages lets browsers reuse cached files for up to 10 minutes, so each page links its scripts and stylesheets with a version tag (`holdem.js?v=45`). When you change any `.js` or `.css` file, bump the `?v=` number in `index.html`, `simulator.html` and `holdem.html`, and the version label in the Practice Table header, so visitors get the new code on their next load.
 
 ## Using this app with Claude elsewhere
 
