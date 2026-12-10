@@ -1608,7 +1608,11 @@ function raisePresets(ctx) {
       list.push({ label: "3bb", to: bb * (3 + limpers) });
     } else {
       // Standard re-raise size for position and callers, plus a bigger option
-      var std = reraiseTo(HERO_SEAT, ctx) * (table.hand.live && ctx.raises === 1 ? 1.3 : 1);
+      // Live: small opens ($10-16) get re-raised about 30% bigger, since small 3-bets don't fold anyone.
+      // Big opens (10bb+) are already large, so the 3-bet shrinks a little instead (about 3x in position,
+      // 3.5x out of it) and doesn't swallow half a stack.
+      var live1 = table.hand.live && ctx.raises === 1;
+      var std = reraiseTo(HERO_SEAT, ctx) * (live1 && ctx.currentBet <= bb * 8 ? 1.3 : (live1 && ctx.currentBet >= bb * 10 ? 0.9 : 1));
       var big = std + ctx.currentBet * (ctx.raises === 1 ? 1 : 0.5);
       list.push({ label: "standard", to: std });
       list.push({ label: "big", to: big });
@@ -2792,7 +2796,9 @@ const LIVE_RULES =
   "limp-calling, multiway pots, occasional $5 straddles, and a table mostly of calling stations and loose players. Passive " +
   "players 3-bet only premium hands, and size their post-flop bets by strength (small = medium hands, big = strong). Judge " +
   "Hero's sizing and hand selection for that game, not an online one: bigger opens and isolation raises, value-bet heavily, " +
-  "bluff rarely, and respect big bets and raises from passive players.";
+  "bluff rarely, and respect big bets and raises from passive players. Re-raise sizes of about 3x the raise in position and " +
+  "3.5-4x out of position (plus about one raise-size per caller, and a bit more with limpers or a straddle in the pot) are " +
+  "standard here; don't call a re-raise in that range too large.";
 
 function handPrompt(h) {
   return [
