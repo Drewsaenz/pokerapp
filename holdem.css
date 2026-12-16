@@ -924,3 +924,29 @@ select:focus-visible, input:focus-visible, .btn:focus-visible, .hand-row:focus-v
   .controls .pf-check-line { justify-content: flex-end; text-align: right; }
   .controls .custom-error:empty { display: none; }
 }
+
+/* Folding settings bar */
+.setup-toggle {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer;
+  font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px;
+}
+.setup-toggle:hover { border-color: var(--brass); }
+.setup-toggle-label { font-weight: 700; font-size: 14px; }
+.setup-summary { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.setup-caret { color: var(--muted); transition: transform 0.15s; }
+.setup-toggle.open .setup-caret { transform: rotate(180deg); }
+.setup[hidden] { display: none; }
+
+/* Desktop: size the table to the window height so the action buttons stay on screen */
+@media (min-width: 641px) {
+  .felt { width: min(100%, calc((100vh - 560px) * 1.6)); margin-inline: auto; }
+  body.setup-folded .felt { width: min(100%, calc((100vh - 420px) * 1.6)); }
+  .felt { min-width: 480px; }
+}
+
+/* Tip, custom raise and range view on one line */
+.controls-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.controls-extras .custom-raise { margin: 0; }
+@media (max-width: 640px) {
+  .controls .controls-extras { justify-content: flex-end; }
+}

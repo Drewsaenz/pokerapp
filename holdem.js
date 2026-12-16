@@ -2188,8 +2188,12 @@ function renderControls() {
   }
   box.append(row);
 
+  // Secondary controls (Tip, custom raise, range view) share one line to keep the panel short
+  var extras = el("div", "controls-extras");
+  box.append(extras);
+
   // Tip: a clue about hand strength against the action, never the play itself
-  var tipRow = el("div", "tip-row");
+  var tipRow = extras;
   var tipBtn = el("button", "btn ghost small tip-btn", pendingHero.tip ? "Hide tip" : "Tip");
   tipBtn.type = "button";
   tipBtn.dataset.key = "t";
@@ -2202,7 +2206,6 @@ function renderControls() {
     renderControls();
   });
   tipRow.append(tipBtn);
-  box.append(tipRow);
   if (pendingHero.tip) {
     var tipBox = el("div", "tip-box");
     tipBox.setAttribute("aria-live", "polite");
@@ -2241,7 +2244,7 @@ function renderControls() {
       }
       heroChoose({ type: "raise", to: Math.min(chips, maxTo) });
     });
-    box.append(form);
+    extras.append(form);
   }
   if (ctx.street === "preflop" && hintsOn) {
     var rangeBtn = el("button", "btn ghost small range-toggle", rangeOpen ? "Hide range" : "Range view");
@@ -2252,7 +2255,7 @@ function renderControls() {
       rangeOpen = !rangeOpen;
       renderControls();
     });
-    box.append(rangeBtn);
+    extras.append(rangeBtn);
   }
   if (guardArmed) {
     var armedWhy = guardArmedReason();
@@ -3434,9 +3437,32 @@ function renderSetupHint() {
     ? "Press New session to start playing " + modeNames[next.mode] + ". This table is still " + modeNames[s.mode] + "."
     : "Press New session to use these settings.");
   $("new-session").classList.toggle("nudge", changed);
+  if (changed && !setupOpen) setupOpen = true;
+  renderSetupToggle();
 }
 
 $("set-mode").addEventListener("change", function () { syncSettingsVisibility(); renderSetupHint(); });
+
+// Settings fold into one summary line so the table and the action buttons fit on shorter screens
+var setupOpen = false;
+try { setupOpen = localStorage.getItem("pokerapp.setup") === "open"; } catch (e) { /* folded */ }
+function renderSetupToggle() {
+  function pick(id) { var sel = $(id); return sel && !sel.closest("[hidden]") && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : null; }
+  var parts = [pick("set-mode"), pick("set-size"), pick("set-depth") && "Buy-in " + pick("set-depth"),
+    $("set-mode").value === "live" ? pick("set-mood") : null, pick("set-seat") === "Rotates" ? null : "Seat: " + pick("set-seat")];
+  $("setup-summary").textContent = parts.filter(Boolean).join(" · ");
+  $("setup").hidden = !setupOpen;
+  $("setup-toggle").setAttribute("aria-expanded", setupOpen ? "true" : "false");
+  $("setup-toggle").classList.toggle("open", setupOpen);
+  document.body.classList.toggle("setup-folded", !setupOpen);
+}
+$("setup-toggle").addEventListener("click", function () {
+  setupOpen = !setupOpen;
+  try { localStorage.setItem("pokerapp.setup", setupOpen ? "open" : "folded"); } catch (e) { /* this visit only */ }
+  renderSetupToggle();
+});
+$("setup").addEventListener("change", renderSetupToggle);
+renderSetupToggle();
 ["set-size", "set-depth", "set-level", "set-mood"].forEach(function (id) { $(id).addEventListener("change", renderSetupHint); });
 function renderUnitToggle() {
   var tournament = !!table.settings && !isCash();
