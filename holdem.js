@@ -2800,6 +2800,15 @@ const LIVE_RULES =
   "3.5-4x out of position (plus about one raise-size per caller, and a bit more with limpers or a straddle in the pot) are " +
   "standard here; don't call a re-raise in that range too large.";
 
+// Ground rules shared by the one-hand and the multi-hand reviews
+const REVIEW_RULES =
+  "Each hand ends with a \"Pre-flop chart reference\" line: the app's pre-flop chart for that exact spot, already adjusted for the game " +
+  "(live sizing, limpers, straddles, stack depth). When Hero's pre-flop choice matches it, treat that as correct and don't call it a leak " +
+  "or too tight. Only criticise a chart-matching decision if you name a specific reason the chart is wrong for that spot. " +
+  "Judge every decision on what Hero knew when acting, never on what happened afterwards (for example, that everyone folded or checked " +
+  "after Hero folded). Positions: UTG, UTG+1 and UTG+2 are early; LJ and HJ are middle; CO and BTN are late; SB and BB are the blinds. " +
+  "Don't describe an early-position hand as a steal spot.";
+
 function handPrompt(h) {
   return [
     "You are a poker coach reviewing one hand from a no-limit Texas Hold'em practice app. The player is \"Hero\".",
@@ -2808,6 +2817,7 @@ function handPrompt(h) {
     "Judge Hero's decisions as you would against real opponents, and note where the opponent's labelled style should change Hero's play (for example, value-bet thinner against a calling station, fold more to a tight-passive player's raise).",
     "Use only the cards shown. Each street's \"Hero has\" note states Hero's made hand and draws; do not credit Hero with draws or hands it doesn't list.",
     "Each street lists the stacks behind. When a bet is marked as all of an opponent's remaining stack, its size was the most that could be called, so judge whether betting was right, not how big it was.",
+    REVIEW_RULES,
     h.mode === "live" ? LIVE_RULES : "",
     "",
     historyText(h),
@@ -2831,10 +2841,12 @@ function sessionPrompt(hands) {
     hands.some(function (x) { return x.mode === "live"; }) ? LIVE_RULES : "",
     "Use only the cards shown. Each street's \"Hero has\" note states Hero's made hand and draws; do not credit Hero with draws or hands it doesn't list.",
     "Each street lists the stacks behind. When a bet is marked as all of an opponent's remaining stack, its size was the most that could be called, so judge whether betting was right, not how big it was.",
+    REVIEW_RULES,
     "",
     hands.map(historyText).join("\n\n"),
     "",
-    "Find Hero's two or three most costly patterns across these hands (leaks), and anything Hero is doing well.",
+    "Find Hero's two or three most costly patterns across these hands (leaks), and anything Hero is doing well. " +
+      "If Hero made no real mistakes, say so: \"Leak 1: none worth fixing in these hands\" is a valid answer. Don't invent a leak from correct folds.",
     "Reply in plain text, under 300 words, as labelled lines only:",
     "Leak 1: the pattern, the hand numbers that show it, and the fix.",
     "Leak 2: same format (and Leak 3 only if there is a real third).",
