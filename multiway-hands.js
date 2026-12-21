@@ -1,11 +1,11 @@
-// Real-hand spots for the Multiway Drill, rebuilt from Lodge $1/2 footage: two coach reviews of
-// stream hands and 36 "Low Stakes At The Lodge" live streams. The transcripts rarely read out every
+// Real-hand spots for the Multiway Drill, rebuilt from Lodge $1/2 and $1/3 footage: two coach reviews of
+// stream hands, 36 "Low Stakes At The Lodge" live streams and two players' vlogs. The transcripts rarely read out every
 // card, so where a card wasn't stated it has been filled in to fit the action (each spot says so).
 //
 // Ranges use chart notation: "AA", "AKs", "AQo", "22-JJ", "A2s-A5s", "K9o-KJo", with an optional
 // weight ("AKo:0.3"). Opponents still to act carry the range they'd continue with.
 // potBefore is the pot before this street's bets; heroBet is what Hero already put in on this street.
-// `best` is the coach's (or the footage's) answer; `ok` lists acceptable alternatives.
+// `best` is the coach's (or the footage's, or the vlog player's) answer; `ok` lists acceptable alternatives.
 var REAL_SPOTS = [
   {
     id: "kq-triple",
@@ -249,5 +249,63 @@ var REAL_SPOTS = [
     best: "fold", ok: [],
     why: "In the streams, river raises and big check-raises were read as the nuts and nearly always folded to, and every one shown down was a value hand. A tight player check-raising the river has two pair or better. Top pair, top kicker is a bluff-catcher with no bluffs to catch.",
     happened: "From 36 Lodge streams: river raises were almost always value."
+  },
+  {
+    id: "kt-river-king",
+    source: "Leigh Bets vlog, $1/3",
+    title: "You bluffed twice, then hit top pair",
+    street: "river",
+    line: "UTG straddled. You raised to $20 from the cutoff with KT and only the straddler called. You bet $25 on the flop and $40 on the turn with king-high and got called both times. The river is a king and Olu checks.",
+    hero: { pos: "CO", cards: "Kd Th", stack: 400 },
+    board: "9h 6d 4c 5s Kc",
+    filled: "The flop suits, your suits and your stack are filled in; the ranks, the turn, the river and the bets are from the vlog.",
+    potBefore: 174,
+    villains: [
+      { name: "Olu", pos: "UTG", style: "CALL", act: "Checks",
+        range: "A9s,K9s,Q9s,J9s,T9s,98s,A9o,K9o:0.7,Q9o:0.7,J9o:0.7,T9o,98o,A6s,K6s,76s,86s,65s,76o:0.7,65o:0.7,A4s,A5s,54s,77,88,TT,87s:0.5,AQo:0.2,AJo:0.2" }
+    ],
+    options: [["check", "Check", "c"], ["b50", "Bet $50", "1"], ["b100", "Bet $100", "2"], ["shove", "All-in $400", "3"]],
+    best: "b100", ok: ["b50"],
+    why: "He has only checked and called, so he usually has one pair, and your king just passed nearly all of them. A bet a little over half the pot gets called by nines and sixes. Checking gives up that money, and an all-in mostly gets called by hands that beat you. The player's rule: when someone plays passively, bet top pair for value.",
+    happened: "He bet $100. The other player thought for about a minute, called, and mucked when he saw the king."
+  },
+  {
+    id: "jt-bluff-raised",
+    source: "Leigh Bets vlog, $1/3",
+    title: "Your river bluff gets raised",
+    street: "river",
+    line: "You raised to $20 from the lojack with JT, the hijack re-raised to $65 and you called. The flop checked through. You bet $75 on the turn and he called. The river brings a third heart and pairs the deuce. You bet $100 and he raises to $370.",
+    hero: { pos: "LJ", cards: "Jd Tc", stack: 1260 },
+    board: "8h 7h 2c 4s 2h",
+    filled: "Your suits, some of the flop suits and a $6 straddle are filled in; the ranks, the bets and the roughly $1,500 stacks are from the vlog.",
+    potBefore: 290,
+    heroBet: 100,
+    villains: [
+      { name: "Marcus", pos: "HJ", style: "TAG", act: "Raises to $370", bet: 370,
+        range: "AA,KK,QQ,88,77:0.5,AKs:0.4,AQs:0.4,KQs:0.4,AKo:0.25,AQo:0.15" }
+    ],
+    options: [["fold", "Fold", "f"], ["call", "Call $270", "c"], ["shove", "All-in $1,260", "r"]],
+    best: "fold", ok: [],
+    why: "You have jack-high, so a call loses even to his bluffs, and a re-raise puts another $1,260 at risk against flushes and full houses that won't fold. The $175 you already bet is gone. He re-raised before the flop, called the turn and raised a scary river: believe it. The player's rule: good poker is boring.",
+    happened: "He thought the raise looked suspicious, but folded anyway. The other hand was never shown."
+  },
+  {
+    id: "44-set-turn",
+    source: "Huggie Poker vlog #25, $1/2",
+    title: "You flopped a set: when do you raise?",
+    street: "turn",
+    line: "You limped 44 from the lojack, the cutoff raised to $15 and five of you saw the flop. It checked to the button, who bet $30; you just called and everyone else folded. You check the turn and he bets $70.",
+    hero: { pos: "LJ", cards: "4h 4d", stack: 560 },
+    board: "9d 4s 2h Jc",
+    filled: "The flop suits, your suits, your stack and about $5 of limps and blinds are filled in; the ranks, the turn, the bets and his $518 stack are from the vlog.",
+    potBefore: 140,
+    villains: [
+      { name: "Kenji", pos: "BTN", style: "TAG", act: "Bets $70", bet: 70,
+        range: "99:0.8,22,J9s,AJs,KJs,QJs,JTs,AJo:0.7,KJo:0.7,QJo:0.5,A9s:0.6,TT:0.6,QTs:0.5,KTs:0.3,T8s:0.4" }
+    ],
+    options: [["fold", "Fold", "f"], ["call", "Call $70", "c"], ["raise", "Raise to $200", "r"]],
+    best: "raise", ok: ["call"],
+    why: "Calling the dry flop was fine, because few turn cards could hurt you. Now he has bet twice and can have a jack, a smaller set or a draw, so get the money in while he likes his hand. Only a bigger set (99, rarely JJ) beats you. With a set at this stack size, if he shoves, call.",
+    happened: "He raised to $200, the button shoved for $518 and he called right away. The button had 22, and he won almost $1,200."
   }
 ];
