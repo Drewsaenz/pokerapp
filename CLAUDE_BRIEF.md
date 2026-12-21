@@ -49,6 +49,8 @@ Hands are ranked once (169 hand types), and each spot uses a percentage of all 1
   - Raise and a 3-bet in front of you: 4-bet AA, KK and AK. Call QQ in position only. Fold the rest, JJ included.
   - Facing a limp-reraise: 4-bet AA and KK, call QQ and AK, fold everything else.
 - **Live $1/2 adjustments:**
+  - Late seats open tighter than the table above: CO 27%, BTN 36%, SB 28%.
+  - Raise over limpers for value only: LJ 14%, HJ 16%, CO 18%, BTN 21%, SB 11%.
   - Open to about $12–15; isolate limpers with about $17 plus $5 per limper ($22 over one, $27 over two, from a Lodge coach).
   - Facing limpers: isolate strong hands to about $17 + $5 per limper; over-limp ($2) pairs, suited aces and suited connectors (more of them from early seats, since late seats isolate most hands they play); fold the rest. The BB raises its top 10% over limpers and checks the rest.
   - Fold dominated offsuit hands from early position.
@@ -104,7 +106,7 @@ Pre-flop chart reference (Facing a raise): Hero chose Call, chart says Call. ...
 - **"Stacks behind"** lists every live player's remaining stack. A bet marked "that is all of X's remaining stack" was the most that player could call, so judge whether betting was right, not its size.
 - **The chart reference line** tells you what the app's chart wanted before the flop.
 - **Tips:** the player can open a Tip on any decision (hand strength vs the action, price, rough equity). Archived hands carry `tipped: true` when they did; those hands are not counted as unassisted.
-- **Chart on or off:** the player can hide the chart while playing. Archived hands carry `chartOff` (true when the chart was hidden) and `chart` (match, close or miss). Judge their pre-flop skill by the chart-off hands; with the chart showing, matching it proves little.
+- **Chart on or off:** the player can hide the chart while playing. Archived hands carry `chartOff` (true when the chart was hidden) and `chart` (match, close or miss). Judge their pre-flop skill by the chart-off hands where the chart says to play (`play: true`), since most hands are easy folds; with the chart showing, matching it proves little.
 
 ## Coaching conventions the player likes
 

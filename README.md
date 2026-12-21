@@ -34,7 +34,7 @@ Keyboard: `1`–`3` to choose an action, `Enter` or `Space` for the next hand.
 
 Rather than hand-coding a range list for every combination of stage × position × stack × spot, `engine.js` ranks all 169 starting hands once and compares a hand's percentile against a threshold that's adjusted for the scenario:
 
-1. **Two hand rankings, measured in real combos.** A hand's percentile is its share of all 1,326 starting combos counting it and every stronger hand (pairs are 6 combos, suited hands 4, offsuit 12), so the percentages below match real-world charts. `PLAY_RANKING` orders hands by playability (suited connectors and wheel aces rank high) and is used when stacks are deep enough to see flops. `SHOVE_RANKING` orders hands by all-in equity against a random hand (offsuit high cards rank high) and is used for short-stack push/fold spots.
+1. **Two hand rankings, measured in real combos.** A hand's percentile is its share of all 1,326 starting combos counting it and every stronger hand (pairs are 6 combos, suited hands 4, offsuit 12), so the percentages below match real-world charts. `PLAY_RANKING` orders hands by playability (suited connectors and wheel aces rank high; suited junk like 62s ranks below K8o and A2o) and is used when stacks are deep enough to see flops. `SHOVE_RANKING` orders hands by all-in equity against a random hand (offsuit high cards rank high) and is used for short-stack push/fold spots.
 2. **Base frequencies.** `OPEN_PCT` gives how often each position opens at 100bb; `SHOVE_PCT` gives open-jam frequencies at ~12bb; `VS_OPEN_PCT` and `VS_OPEN_SHORT_PCT` give 3-bet / call / re-jam frequencies by the opener's position group.
 3. **Multipliers.** `HERO_VS_OPEN_MOD` adjusts for your own position (the BB defends wide, the SB mostly 3-bets or folds), `STACK_DEPTHS` tightens flat-calls at medium stacks, and `GAME_STAGES` applies tournament adjustments — wider opens once antes kick in, tighter calls under bubble and final-table ICM pressure, and shove ranges that widen as the stack shrinks.
 
@@ -89,6 +89,9 @@ A 9-handed table where you play full hands against eight bots, then get feedback
 - **Hand archive**: every hand is kept as its written history (plus any review) until you erase it. "Download all hands" saves a .txt file and "Copy all hands" copies it, ready to paste into a Claude chat. In the Claude version the archive lives on your Claude account where the page's owner can read it, so Claude can pull your hands into a chat for review.
 - **Stack-aware reviews**: the hand history sent to Claude lists everyone's stack behind on each street and marks a bet that puts the last opponent all-in, so a review judges whether to bet, not why the bet was "small".
 - **Review grades**: Excellent, Good, Okay, Questionable, Mistake or Big mistake, color-coded in the review and the hand list.
+- **Two devices at once**: each open page writes its hands to its own archive file, and before every save it adds its changes to whatever another device saved, so nothing is overwritten. Coming back to a device picks up the table from the other one. If your Claude account can't be reached, hands wait on the device and are sent later.
+- **Chart score**: with the chart hidden, "hands to play" (the chart wants a call or raise) are scored separately from folds, because most hands are easy folds and hide how you do on the rest.
+- **Live chart**: late seats open tighter than online (CO 27%, BTN 36%, SB 28%), and raises over limpers are for value (LJ 14%, HJ 16%, CO 18%, BTN 21%, SB 11%); pairs, suited aces and close suited cards limp behind. The rules live in `engine.js`, shared with the Range Charts page. The hand order is a judgement based on published charts, not solver output.
 - **Saved progress** (`storage.js`): your table, every session's results, a results chart and your last 100 hands survive closing the page. On the hosted site they're saved in that browser (each device keeps its own). Opened as a Claude artifact, they're saved privately to your Claude account (last 40 hands) and follow you across devices.
 - **Claude feedback**: opened as a Claude artifact, the page can send a hand (or your last 10) to Claude and show a review in the page. Anywhere else, use "Copy hand history" and paste it into a chat.
 
@@ -120,7 +123,7 @@ On a hosted copy the Practice Table can't ask Claude for feedback in the page, s
 
 ## Updating the hosted site
 
-GitHub Pages lets browsers reuse cached files for up to 10 minutes, so each page links its scripts and stylesheets with a version tag (`holdem.js?v=48`). When you change any `.js` or `.css` file, bump the `?v=` number in `index.html`, `simulator.html` and `holdem.html`, and the version label in the Practice Table header, so visitors get the new code on their next load.
+GitHub Pages lets browsers reuse cached files for up to 10 minutes, so each page links its scripts and stylesheets with a version tag (`holdem.js?v=49`). When you change any `.js` or `.css` file, bump the `?v=` number in `index.html`, `simulator.html` and `holdem.html`, and the version label in the Practice Table header, so visitors get the new code on their next load.
 
 ## Using this app with Claude elsewhere
 
@@ -142,3 +145,7 @@ engine.js                                 Pre-flop ranges shared by Simulator an
 casino.png                                Favicon
 poker-5.jpg                               Background for the Action Generator
 ```
+
+## Tests
+
+`node --test tests/*.test.js` checks the saving rules (two devices, offline, undo, erase) and the chart rules. No packages needed.

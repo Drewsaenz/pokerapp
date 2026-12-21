@@ -494,6 +494,8 @@ function record(action) {
   table.hand.actions.push(action);
 }
 
+function handNoForId() { return realTable().handNo; }
+
 async function playHand() {
   if (table.running) return;
   if (!table.replaying && table.replaySaved) restoreAfterReplay();
@@ -546,6 +548,7 @@ async function playHand() {
     heroNet: 0,
     notice: table.notice,
     sessionId: table.sessionId,
+    uid: table.sessionId + "-" + handNoForId() + "-" + Math.random().toString(36).slice(2, 7),
     at: Date.now(),
     review: null,
     done: false,
@@ -692,11 +695,15 @@ function undoLastHand() {
       if (h.unassisted) {
         session.soloCharted = Math.max(0, (session.soloCharted || 0) - 1);
         if (verdict !== "miss") session.soloOnChart = Math.max(0, (session.soloOnChart || 0) - 1);
+        if (chartSaysPlay(h)) {
+          session.soloPlay = Math.max(0, (session.soloPlay || 0) - 1);
+          if (verdict !== "miss") session.soloPlayOk = Math.max(0, (session.soloPlayOk || 0) - 1);
+        }
       }
     }
   }
   if (saved.curve.length) saved.curve.pop();
-  archiveRemove(h.sessionId + "-" + h.no);
+  archiveRemove(handKey(h), h.at);
 
   table.hand = null;
   table.viewing = table.sessionHands[0] || null;
@@ -1180,14 +1187,6 @@ function limpedFirst(seat) {
   return false;
 }
 
-// Pairs, suited aces and suited connectors: hands that make big, hidden hands in multiway pots
-function isSpeculative(hand) {
-  if (hand.length === 2) return true;
-  if (hand[2] !== "s") return false;
-  var order = "23456789TJQKA";
-  return hand[0] === "A" || order.indexOf(hand[0]) - order.indexOf(hand[1]) <= 2;
-}
-
 // The chart scenario for a pre-flop spot, or null when the spot is outside what the chart covers
 function preflopScenario(seat, ctx) {
   var p = players()[seat];
@@ -1363,28 +1362,32 @@ function liveAdjust(base, sc, rec, ctx) {
       out.spot = "Limpers in front of you";
       out.limpers = 0;
       // Isolate strong hands big, over-limp hands that make big hands multiway, fold the rest
-      if (p <= openLine * 0.8) {
-        out.action = "Raise";
+      out.action = liveLimpedAction(hand, sc.hero, openLine);
+      if (out.action === "Raise") {
         out.explanation = "Live $1/2 with " + limpers + (limpers === 1 ? " limper" : " limpers") + ": isolate your strong hands with a big raise, about " +
           fmtChips(liveIsoSize()) + ", so you play against fewer, weaker hands. " + hand + " is in the top " + pct(p) + ", strong enough to raise.";
-      } else if (isSpeculative(hand) && (late || p <= 0.35)) {
-        out.action = "Call";
+      } else if (out.action === "Call") {
         out.explanation = "Live $1/2 with limpers: " + hand + " isn't strong enough to isolate, but it makes sets, straights and flushes that get paid in " +
           "multiway pots. Over-limp" + (late ? " in position" : "") + " and play for a big hand.";
       } else {
-        out.action = "Fold";
         out.explanation = "Live $1/2 with limpers: " + hand + " is too weak to isolate and doesn't make the big hands that win multiway pots, so fold.";
       }
       return out;
     }
     // Folded to you: same range, but tighter with dominated offsuit hands early, and live sizing
-    if (rec.action === "Raise" && offsuit && (group === "early" || group === "middle") && p > openLine * 0.6) {
-      out.action = "Fold";
+    var liveLine = liveOpenLine(sc.hero, openLine);
+    out.action = liveOpenAction(hand, sc.hero, openLine);
+    if (rec.action === "Raise" && p > liveLine) {
+      out.explanation = "Live $1/2: opens get called instead of stealing the blinds, so the " + sc.hero + " opens about the top " + pct(liveLine) +
+        " here, tighter than an online chart. " + hand + " is in the top " + pct(p) + ", so fold it.";
+      return out;
+    }
+    if (rec.action === "Raise" && out.action === "Fold") {
       out.explanation = "Live $1/2: offsuit hands like " + hand + " get dominated in the big multiway pots these games create, so fold them from " +
         sc.hero + " even though an online chart opens them.";
       return out;
     }
-    if (rec.action === "Raise") out.explanation = rec.explanation + " Live sizing: open to about " + fmtChips(h.straddle ? h.straddle * straddleMult(h) : h.bb * 6.5) + ".";
+    if (rec.action === "Raise") out.explanation = rec.explanation.replace(pct(openLine) + " strongest", pct(liveLine) + " strongest") + " Live sizing: open to about " + fmtChips(h.straddle ? h.straddle * straddleMult(h) : h.bb * 6.5) + ".";
     return out;
   }
 
@@ -1404,7 +1407,7 @@ function liveAdjust(base, sc, rec, ctx) {
   var shrink = Math.pow(0.7, callers) * (bigOpen ? 0.8 : 1) * (hugeOpen ? 0.5 : 1);
   var callLine = threeBet + (callTop - threeBet) * shrink;
   // Deep in a live game, pairs (anywhere) and suited speculative hands (in position) can call to hit a big hand
-  var setMine = sc.stackBB >= 100 && sc.stackBB * h.bb >= ctx.toCall * 15 && isSpeculative(hand) && (hand.length === 2 || late) && p <= 0.6;
+  var setMine = sc.stackBB >= 100 && sc.stackBB * h.bb >= ctx.toCall * 15 && isSpeculative(hand) && (hand.length === 2 || late) && p <= 0.4;
   var speculativeCall = false;
   var offsuitMultiway = false;
   if (p <= threeBet) out.action = "3-Bet";
@@ -2468,6 +2471,19 @@ function chartVerdict(h) {
     .reduce(function (worst, v) { return rank[v] > rank[worst] ? v : worst; }, "match");
 }
 
+// Did the chart want Hero in this hand at all? Most hands are easy folds, so matching those says little:
+// the skill is in the hands you should play. (A free check in the big blind is neither.)
+function chartSaysPlay(h) {
+  var list = h.checks || (h.heroChart && h.heroChart.action ? [{ chart: h.heroChart.action }] : []);
+  return list.some(function (c) { return c.chart !== "Fold" && c.chart !== "Check"; });
+}
+
+// "57% of the hands you should play (51) · 97% of folds (277)", from counts
+function skillText(playOk, playN, foldOk, foldN) {
+  function part(ok, n, what) { return n ? Math.round(ok / n * 100) + "% on " + what + " (" + ok + " of " + n + ")" : "no " + what + " yet"; }
+  return part(playOk, playN, "hands to play") + " · " + part(foldOk, foldN, "folds");
+}
+
 function renderChartCheck(h) {
   var box = $("chart-check");
   var list = h.checks || (h.heroChart && h.heroChart.action ? [{ spot: "First decision", chart: h.heroChart.action, you: h.heroFirst }] : []);
@@ -2517,7 +2533,7 @@ function reviewGrade(review) {
 function archiveEntry(h) {
   var grade = reviewGrade(h.review);
   return {
-    id: h.sessionId + "-" + h.no,
+    id: handKey(h),
     at: h.at,
     sessionId: h.sessionId,
     no: h.no,
@@ -2528,7 +2544,8 @@ function archiveEntry(h) {
     verdict: grade ? grade.label : null,
     chartOff: !!h.unassisted,
     tipped: !!h.tipped,
-    chart: chartVerdict(h)
+    chart: chartVerdict(h),
+    play: chartSaysPlay(h)
   };
 }
 
@@ -2992,7 +3009,7 @@ function renderReview() {
         h.review = text;
         persist();
         var grade = reviewGrade(text);
-        archiveUpdate(h.sessionId + "-" + h.no, { review: text, verdict: grade ? grade.label : null });
+        archiveUpdate(handKey(h), h.at, { review: text, verdict: grade ? grade.label : null });
         renderSession();
       });
     });
@@ -3056,7 +3073,7 @@ function startSessionRecord() {
     lastAt: Date.now(),
     mode: table.settings.mode,
     depth: table.settings.mode !== "tournament" ? table.settings.cashDepth : null,
-    hands: 0, net: 0, vpip: 0, charted: 0, onChart: 0
+    hands: 0, net: 0, vpip: 0, charted: 0, onChart: 0, soloCharted: 0, soloOnChart: 0, soloPlay: 0, soloPlayOk: 0
   });
 }
 
@@ -3075,6 +3092,10 @@ function recordHand(h) {
       if (h.unassisted) {
         session.soloCharted = (session.soloCharted || 0) + 1;
         if (verdict !== "miss") session.soloOnChart = (session.soloOnChart || 0) + 1;
+        if (chartSaysPlay(h)) {
+          session.soloPlay = (session.soloPlay || 0) + 1;
+          if (verdict !== "miss") session.soloPlayOk = (session.soloPlayOk || 0) + 1;
+        }
       }
     }
     session.lastAt = Date.now();
@@ -3098,6 +3119,42 @@ function backfillSoloCounts() {
       if (v !== "miss") sess.soloOnChart += 1;
     });
   });
+}
+
+// Sessions from before v49 don't know which hands were ones to play: count them once from the archive
+async function backfillPlayCounts() {
+  var need = saved.sessions.filter(function (x) { return x.soloPlay === undefined && x.soloCharted; });
+  if (!need.length) return;
+  var entries;
+  try { entries = await archiveAll(); } catch (e) { return; }
+  need.forEach(function (old) {
+    var sess = saved.sessions.find(function (x) { return x.id === old.id; });
+    if (!sess || sess.soloPlay !== undefined) return;
+    var n = 0, ok = 0;
+    entries.forEach(function (e) {
+      if (e.sessionId !== sess.id || !e.chartOff || !e.chart) return;
+      var play = e.play !== undefined ? e.play : /chart says (?!Fold|Check)/.test(e.text);
+      if (play) { n += 1; if (e.chart !== "miss") ok += 1; }
+    });
+    sess.soloPlay = Math.min(n, sess.soloCharted);
+    sess.soloPlayOk = Math.min(ok, sess.soloPlay);
+  });
+  persist();
+  renderProgress();
+}
+
+// Back on this device: show what was played on another one, unless a hand is in progress here
+async function resumeFromOtherDevice() {
+  if (document.visibilityState !== "visible" || table.loading || table.running || table.replaying || activeReview) return;
+  var changed = await pullProgress();
+  if (!changed) return;
+  if (!table.running && !table.replaySaved && saved.table && saved.table.players && saved.table.players.length) {
+    restoreTable();
+    renderAll();
+    renderPanel();
+    renderSession();
+  }
+  renderProgress();
 }
 
 function restoreTable() {
@@ -3287,10 +3344,12 @@ function renderProgress() {
   var split = $("progress-split");
   if (!split) { split = el("p", "chart-split"); split.id = "progress-split"; stats.after(split); }
   var helpedN = charted - soloN, helpedOk = onChart - soloOk;
+  var playN = sessions.reduce(function (t, x) { return t + (x.soloPlay || 0); }, 0);
+  var playOk = sessions.reduce(function (t, x) { return t + (x.soloPlayOk || 0); }, 0);
   split.hidden = !charted;
   split.textContent = !charted ? "" : (soloN
-    ? "Chart off: " + Math.round(soloOk / soloN * 100) + "% on chart (" + soloN + " hands) · Chart on: " +
-      (helpedN ? Math.round(helpedOk / helpedN * 100) + "% (" + helpedN + ")" : "–")
+    ? "With the chart hidden: " + skillText(playOk, playN, soloOk - playOk, soloN - playN) + ". Hands to play is the number to work on; folds are the easy part." +
+      (helpedN ? " With it showing: " + Math.round(helpedOk / helpedN * 100) + "% (" + helpedN + ")." : "")
     : "All " + charted + " graded hands so far were played with the chart showing. Turn Chart off to test yourself.");
 
   var body = $("sessions-body");
@@ -3373,8 +3432,10 @@ function renderSession() {
   var helped = charted.filter(function (h) { return !h.unassisted; });
   function pct(list) { return Math.round(list.filter(function (h) { return chartVerdict(h) !== "miss"; }).length / list.length * 100) + "%"; }
   split.hidden = !solo.length;
-  split.textContent = solo.length ? "On chart without the chart: " + pct(solo) + " (" + solo.length + " hand" + (solo.length === 1 ? "" : "s") + ")" +
-    (helped.length ? " · with it: " + pct(helped) + " (" + helped.length + ")" : "") : "";
+  function okCount(list) { return list.filter(function (h) { return chartVerdict(h) !== "miss"; }).length; }
+  var soloPlay = solo.filter(chartSaysPlay), soloFold = solo.filter(function (h) { return !chartSaysPlay(h); });
+  split.textContent = solo.length ? "Chart hidden: " + skillText(okCount(soloPlay), soloPlay.length, okCount(soloFold), soloFold.length) +
+    (helped.length ? " · chart showing: " + pct(helped) + " (" + helped.length + ")" : "") : "";
 
   var readLine = $("read-score");
   if (!readLine) { readLine = el("p", "chart-split"); readLine.id = "read-score"; split.after(readLine); }
@@ -3447,7 +3508,7 @@ $("set-mode").addEventListener("change", function () { syncSettingsVisibility();
 var setupOpen = false;
 try { setupOpen = localStorage.getItem("pokerapp.setup") === "open"; } catch (e) { /* folded */ }
 function renderSetupToggle() {
-  function pick(id) { var sel = $(id); return sel && !sel.closest("[hidden]") && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : null; }
+  function pick(id) { var sel = $(id); return sel && !sel.closest(".field").hidden && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : null; }
   var parts = [pick("set-mode"), pick("set-size"), pick("set-depth") && "Buy-in " + pick("set-depth"),
     $("set-mode").value === "live" ? pick("set-mood") : null, pick("set-seat") === "Rotates" ? null : "Seat: " + pick("set-seat")];
   $("setup-summary").textContent = parts.filter(Boolean).join(" · ");
@@ -3596,4 +3657,7 @@ Promise.all([loadProgress(), loadArchive()]).then(function () {
   renderPanel();
   renderProgress();
   renderArchive();
+  backfillPlayCounts();
 });
+document.addEventListener("visibilitychange", resumeFromOtherDevice);
+window.addEventListener("focus", resumeFromOtherDevice);
