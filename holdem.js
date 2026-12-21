@@ -1749,7 +1749,8 @@ function renderTable() {
     }
   });
 
-  var dp = seatPoint(table.button + 0.35, 35, 31);
+  // Once a hand ends table.button has already moved on, so use the hand's own button
+  var dp = seatPoint((h ? h.button : table.button) + 0.3, 34, 30);
   var dealer = el("div", "dealer-btn", "D");
   dealer.style.left = dp.x + "%";
   dealer.style.top = dp.y + "%";
@@ -3642,8 +3643,30 @@ renderPanel();
 renderSession();
 renderControls();
 renderProgress();
+// Desktop table size: fill the width, fit the window's height, and scale the whole table as one piece.
+// TABLE_MIN is the smallest size (before scaling) where nine seats, bets and the board don't collide.
+const TABLE_MIN = { w: 780, h: 450 };
+function fitTable() {
+  var felt = $("felt");
+  if (window.matchMedia("(max-width: 640px)").matches) {
+    felt.style.zoom = felt.style.width = felt.style.height = "";
+    return;
+  }
+  var cs = getComputedStyle(felt.parentNode);
+  var availW = felt.parentNode.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  var availH = window.innerHeight - (setupOpen ? 560 : 420);
+  var zoom = Math.max(0.78, Math.min(1.15, availH / TABLE_MIN.h));
+  zoom = Math.min(zoom, availW / TABLE_MIN.w);
+  var h = Math.max(TABLE_MIN.h, Math.min(availH / zoom, availW / zoom / 1.6));
+  felt.style.zoom = zoom;
+  felt.style.height = h + "px";
+  felt.style.width = Math.min(availW / zoom, h * 2) + "px";
+}
+fitTable();
+$("setup-toggle").addEventListener("click", fitTable);
 var resizeTimer = null;
 window.addEventListener("resize", function () {
+  fitTable();
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(renderProgress, 150);
 });

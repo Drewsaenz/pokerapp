@@ -937,12 +937,17 @@ select:focus-visible, input:focus-visible, .btn:focus-visible, .hand-row:focus-v
 .setup-toggle.open .setup-caret { transform: rotate(180deg); }
 .setup[hidden] { display: none; }
 
-/* Desktop: size the table to the window height so the action buttons stay on screen */
+/* Desktop: fitTable() in holdem.js sizes the table to the window. Short windows get a wider table,
+   and everything on it (cards, plates, text) scales together so nothing overlaps. */
 @media (min-width: 641px) {
-  .felt { width: min(100%, calc((100vh - 560px) * 1.6)); margin-inline: auto; }
-  body.setup-folded .felt { width: min(100%, calc((100vh - 420px) * 1.6)); }
-  .felt { min-width: 480px; }
+  .table-wrap { padding: 14px 16px 30px; }
+  .felt { margin-inline: auto; }
+  .center { width: 60%; top: 47%; gap: 6px; }
+  .you-have, .win-line { flex-wrap: nowrap; white-space: nowrap; max-width: none; }
+  .win-line { padding: 4px 14px; }
 }
+/* Short or narrow windows: the mini chart shrinks to stay in the corner, clear of the seats */
+@media (min-width: 641px) and (max-height: 860px), (min-width: 641px) and (max-width: 980px) { .mini-range { zoom: 0.78; } }
 
 /* Tip, custom raise and range view on one line */
 .controls-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
