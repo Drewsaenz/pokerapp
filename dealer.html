@@ -5,17 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Play-the-dealer Texas Hold'em trainer: Ante, Blind and Trips, bet 4x, 2x or 1x, and get every decision graded against basic strategy and exact river math." />
     <title>Dealer Hold'em</title>
-    <link rel="stylesheet" href="dealer.css?v=31" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=Besley:wght@400..900&amp;display=swap" />
+    <link rel="stylesheet" href="ui.css?v=52" />
+    <link rel="stylesheet" href="dealer.css?v=52" />
     <link rel="icon" type="image/png" href="casino.png" />
   </head>
   <body>
     <header class="topbar">
       <h1>Dealer Hold'em <span class="version">trainer</span></h1>
-      <nav class="nav">
-        <a href="holdem.html">Practice Table</a>
-        <a href="charts.html">Range Charts</a>
-        <a href="simulator.html">Pre-Flop Simulator</a>
-        <a href="multiway.html">Multiway Drill</a>
+      <nav class="nav" aria-label="Pages">
+        <a href="holdem.html" title="Practice Table">Practice Table</a>
+        <a href="multiway.html" title="Multiway Drill">Multiway</a>
+        <a href="simulator.html" title="Pre-Flop Simulator">Simulator</a>
+        <a href="charts.html" title="Range Charts">Charts</a>
+        <a href="dealer.html" aria-current="page" title="Dealer Hold'em">Dealer</a>
+        <a href="index.html" title="Action Generator">Generator</a>
       </nav>
     </header>
 
@@ -125,6 +131,6 @@
       </aside>
     </main>
 
-    <script src="dealer.js?v=31"></script>
+    <script src="dealer.js?v=52"></script>
   </body>
 </html>

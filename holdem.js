@@ -1701,10 +1701,10 @@ function renderTable() {
 
     var cards = el("div", "seat-cards");
     if (h && h.done && h.holeCards && h.holeCards[seat] && h.revealed !== false) {
-      h.holeCards[seat].forEach(function (c) { cards.append(cardEl(c, p.isHero ? "md" : "sm")); });
+      h.holeCards[seat].forEach(function (c) { cards.append(cardEl(c, p.isHero ? "hero" : "sm")); });
     } else if (!p.folded || p.isHero) {
       p.cards.forEach(function (c) {
-        cards.append(p.isHero || p.shown ? cardEl(c, p.isHero ? "md" : "sm") : cardBack("sm"));
+        cards.append(p.isHero || p.shown ? cardEl(c, p.isHero ? "hero" : "sm") : cardBack("sm"));
       });
     }
     var plate = el("div", "seat-plate");
@@ -1736,6 +1736,8 @@ function renderTable() {
       ? p.lastAction.verb + " " + fmtBB(p.lastAction.chips, bb) + (p.lastAction.allIn ? " · all-in" : "")
       : p.lastAction;
     var act = el("div", "seat-act", winnerSeats.has(seat) ? "Wins " + fmtBB(p.won, bb) : last);
+    var verb = winnerSeats.has(seat) ? "win" : (p.lastAction && typeof p.lastAction === "object" ? (p.lastAction.allIn ? "allin" : p.lastAction.verb) : p.lastAction);
+    if (verb) act.dataset.verb = String(verb).toLowerCase();
     node.append(cards, plate, act);
     felt.append(node);
 
@@ -1750,10 +1752,15 @@ function renderTable() {
   });
 
   // Once a hand ends table.button has already moved on, so use the hand's own button
-  var dp = seatPoint((h ? h.button : table.button) + 0.3, 34, 30);
+  var btnSeat = h ? h.button : table.button;
+  var dp = seatPoint(btnSeat + 0.3, 34, 30);
   var dealer = el("div", "dealer-btn", "D");
-  dealer.style.left = dp.x + "%";
-  dealer.style.top = dp.y + "%";
+  // At your own seat the button sits on the rail beside your name plate (placed in CSS), clear of your cards
+  if (btnSeat === HERO_SEAT) dealer.classList.add("at-hero");
+  else {
+    dealer.style.left = dp.x + "%";
+    dealer.style.top = dp.y + "%";
+  }
   dealer.title = "Dealer button";
   felt.append(dealer);
 
@@ -1799,6 +1806,8 @@ function renderTable() {
       var canSee = shownDown || w.isHero || h.revealed !== false;
       winLine.hidden = false;
       winLine.className = "win-line" + (heroIn ? " hero-won" : "");
+      // When you win, the banner already names your hand, so the "You had" line would only repeat it
+      if (w.isHero) youHave.hidden = true;
       winLine.append(el("span", "win-who", who), el("span", "win-amt", fmtBB(w.won, h.bb)),
         el("span", "win-hand", canSee ? "with " + describeHolding(h.holeCards[top1], h.board) + (shownDown ? "" : " (no showdown)") : "everyone else folded"));
     }
@@ -2073,6 +2082,7 @@ function renderControls() {
   var box = $("controls");
   box.replaceChildren();
   var h = table.hand;
+  box.classList.toggle("in-hand", !!table.running && !table.loading);
   var strip = table.loading ? null : preflopCheckStrip(h);
   if (strip) box.append(strip);
 
@@ -2108,6 +2118,7 @@ function renderControls() {
     var cash = real.mode !== "tournament";
     var start = cash ? real.cashDepth * CASH_BLINDS.bb : TOURNEY_START;
     next.disabled = cash && hero.stack < CASH_BLINDS.bb;
+    next.dataset.keyhint = "Space";
     next.addEventListener("click", playHand);
     row.append(next);
     var again = table.viewing;
@@ -2140,9 +2151,9 @@ function renderControls() {
       });
       row.append(top);
     }
-    if (table.undoneNote) box.append(row, el("p", "controls-note undone", table.undoneNote + " Space or Enter deals the next hand."));
-    else box.append(row, el("p", "controls-note", h ? "Space or Enter deals the next hand." :
-      "Welcome back. Your table, stacks and session are where you left them. A hand that was still in progress when you left isn't saved."));
+    box.append(row);
+    if (table.undoneNote) box.append(el("p", "controls-note undone", table.undoneNote));
+    else if (!h) box.append(el("p", "controls-note", "Welcome back. Your table, stacks and session are where you left them. A hand that was still in progress when you left isn't saved."));
     return;
   }
 
@@ -2158,27 +2169,35 @@ function renderControls() {
   var maxTo = me.stack + me.bet;
 
   var info = el("p", "controls-info");
-  info.textContent = STREET_LABELS[ctx.street] + " · Pot " + fmtBB(ctx.pot, bb) +
-    (ctx.toCall > 0 ? " · " + fmtBB(Math.min(ctx.toCall, me.stack), bb) + " to call" : "") +
-    " · Your stack " + fmtBB(me.stack, bb);
+  info.append(el("span", "ci-street", STREET_LABELS[ctx.street]));
+  [["Pot", fmtBB(ctx.pot, bb)], ctx.toCall > 0 ? ["To call", fmtBB(Math.min(ctx.toCall, me.stack), bb)] : null, ["Your stack", fmtBB(me.stack, bb)]].forEach(function (f) {
+    if (!f) return;
+    var fact = el("span", "ci-fact", f[0]);
+    fact.append(" ", el("strong", null, f[1]));
+    info.append(" ", fact);
+  });
   box.append(info);
 
   var row = el("div", "controls-row actions");
   function addBtn(label, cls, decision, key) {
-    var b = el("button", "btn " + cls, label);
+    var b = el("button", "btn " + cls);
     b.type = "button";
     if (key) b.dataset.key = key;
-    if (guardArmed === decisionKey(decision)) {
-      b.classList.add("armed");
-      b.textContent = "Confirm: " + label;
-    }
+    var parts = [].concat(label);
+    var armed = guardArmed === decisionKey(decision);
+    if (armed) b.classList.add("armed");
+    var main = el("span", "btn-main");
+    main.append(el("span", "btn-verb", (armed ? "Confirm: " : "") + parts[0]));
+    if (parts[1]) main.append(" ", el("span", "btn-amt", parts[1]));
+    b.append(main);
+    if (parts[2]) { b.classList.add("has-note"); b.append(" ", el("span", "btn-note", parts[2])); }
     b.addEventListener("click", function () { heroChoose(decision); });
     row.append(b);
     return b;
   }
   if (ctx.toCall > 0) addBtn("Fold", "fold big", { type: "fold" }, "f");
   if (ctx.toCall === 0) addBtn("Check", "check", { type: "check" }, "c");
-  else addBtn("Call " + fmtBB(Math.min(ctx.toCall, me.stack), bb) + (me.stack <= ctx.toCall ? " (all-in)" : ""), "call", { type: "call" }, "c");
+  else addBtn(["Call", fmtBB(Math.min(ctx.toCall, me.stack), bb), me.stack <= ctx.toCall ? "all-in" : ""], "call", { type: "call" }, "c");
 
   var canRaise = maxTo > ctx.currentBet && me.stack > ctx.toCall;
   var reRaise = ctx.street === "preflop" && ctx.raises >= 1;
@@ -2186,9 +2205,9 @@ function renderControls() {
   if (canRaise) {
     raisePresets(ctx).forEach(function (preset) {
       var amount = fmtBB(preset.to, bb);
-      addBtn(verb + " " + amount + (preset.label === amount ? "" : " (" + preset.label + ")"), reRaise ? "threebet" : "raise", { type: "raise", to: preset.to });
+      addBtn([verb, amount, preset.label === amount ? "" : preset.label], reRaise ? "threebet" : "raise", { type: "raise", to: preset.to });
     });
-    addBtn("All-in " + fmtBB(maxTo, bb), "allin", { type: "raise", to: maxTo });
+    addBtn(["All-in", fmtBB(maxTo, bb)], "allin", { type: "raise", to: maxTo });
   }
   box.append(row);
 
@@ -2265,7 +2284,7 @@ function renderControls() {
     var armedWhy = guardArmedReason();
     box.insertBefore(el("p", "guard-note", (armedWhy ? armedWhy + " " : "") + "Tap the highlighted button again to confirm, or pick something else."), row);
   }
-  var note = el("p", "controls-note", "Keys: F fold · C check or call · T tip" + (ctx.street === "preflop" && hintsOn ? " · R range view" : "") + " · ");
+  var note = el("span", "controls-foot");
   var gt = el("button", "link-btn", "Misclick guard: " + (guardOn ? "on" : "off"));
   gt.type = "button";
   gt.title = "When on, off-chart pre-flop calls and raises, and anything over 25bb, need a second tap.";
@@ -2276,7 +2295,7 @@ function renderControls() {
     renderControls();
   });
   note.append(gt);
-  box.append(note);
+  extras.append(note);
 }
 
 function guardArmedReason() {
@@ -2711,7 +2730,7 @@ function historyLines(h) {
     ? "Cash game, blinds $" + h.sb + "/$" + h.bb
     : "Tournament, " + GAME_STAGES[h.stage].label.replace("Tournament · ", "").toLowerCase() + " stage, level " + (h.level + 1) +
       ": blinds " + h.sb + "/" + h.bb + (h.ante ? ", big-blind ante " + h.ante : "");
-  lines.push("Hand #" + h.no + " — " + game + ", " + h.seats.length + "-handed. Amounts in big blinds.");
+  lines.push("Hand #" + h.no + ": " + game + ", " + h.seats.length + "-handed. Amounts in big blinds.");
   lines.push("Hero: " + h.heroPos + " with " + cardsText(h.heroCards) + " (" + handWords(h.heroHand) + "), stack " +
     fmtBB(h.seats[HERO_SEAT].stack, bb) + ".");
   lines.push("Card notation: ♠ spades, ♥ hearts, ♦ diamonds, ♣ clubs. Hero's hole cards are exactly the two above.");

@@ -649,7 +649,6 @@
       box.append(nrow);
       box.append(el("p", "controls-note", "Space for the next spot."));
     } else {
-      box.append(el("p", "controls-note", s.type === "lead" ? "Keys: F fold · C call · R raise" : "Keys: C check · H bet half · P bet pot"));
     }
   }
 
@@ -751,7 +750,6 @@
       nrow.append(next);
       box.append(nrow, el("p", "controls-note", "Space for the next hand."));
     } else {
-      box.append(el("p", "controls-note", "Keys: " + sc.options.map(function (o) { return o[2].toUpperCase() + " " + o[1].toLowerCase(); }).join(" · ")));
     }
 
     var res = $("result");

@@ -192,10 +192,10 @@ const STAGE_STACKS = {
 
 const STAGE_NOTES = {
   cash:  "No ICM pressure, so play for pure chip EV.",
-  early: "Deep stacks and no antes yet — play close to a cash game.",
+  early: "Deep stacks and no antes yet: play close to a cash game.",
   mid:   "Antes are in: there's more dead money, so open and defend a bit wider.",
   late:  "Bubble pressure: avoid marginal calls that risk your tournament life, but keep stealing.",
-  final: "ICM is heavy at the final table — fold marginal hands facing aggression, especially vs big stacks."
+  final: "ICM is heavy at the final table: fold marginal hands facing aggression, especially vs big stacks."
 };
 
 // ===== RANDOM HELPERS =====
@@ -354,7 +354,7 @@ function getRecommendation(s) {
     return {
       action: shortAction,
       lines: [jamLine, shortCallLine],
-      explanation: "Facing a " + s.opener + " open with only " + s.stackBB + "bb, you can't flat and play postflop — it's jam or fold" +
+      explanation: "Facing a " + s.opener + " open with only " + s.stackBB + "bb, you can't flat and play postflop: it's jam or fold" +
         (s.hero === "BB" ? " (the BB can flat a few extra hands at a discount)" : "") + ". " +
         s.hand + " is in the " + top + " by all-in equity; the re-jam range vs " + withArticle(shortGroup) + "-position open is about " +
         pct(jamLine) + ". " + STAGE_NOTES[s.stage]
