@@ -5,13 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Texas Hold'em pre-flop trainer: get dealt a hand in a random cash or tournament spot and test your decision." />
     <title>Pre-Flop Simulator</title>
-    <link rel="stylesheet" href="simulator.css?v=29" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=Besley:wght@400..900&amp;display=swap" />
+    <link rel="stylesheet" href="ui.css?v=52" />
+    <link rel="stylesheet" href="simulator.css?v=52" />
     <link rel="icon" type="image/png" href="casino.png" />
   </head>
   <body>
     <header class="topbar">
       <h1>Pre-Flop Simulator</h1>
-      <nav class="nav-links"><a class="nav-link" href="charts.html">Range Charts &rarr;</a> <a class="nav-link" href="holdem.html">Practice Table &rarr;</a> <a class="nav-link" href="index.html">Action Generator &rarr;</a> <a class="nav-link" href="dealer.html">Dealer Hold'em &rarr;</a> <a class="nav-link" href="multiway.html">Multiway Drill &rarr;</a></nav>
+      <nav class="nav" aria-label="Pages">
+        <a href="holdem.html" title="Practice Table">Practice Table</a>
+        <a href="multiway.html" title="Multiway Drill">Multiway</a>
+        <a href="simulator.html" aria-current="page" title="Pre-Flop Simulator">Simulator</a>
+        <a href="charts.html" title="Range Charts">Charts</a>
+        <a href="dealer.html" title="Dealer Hold'em">Dealer</a>
+        <a href="index.html" title="Action Generator">Generator</a>
+      </nav>
     </header>
 
     <main class="layout">
@@ -59,7 +70,7 @@
           <option value="random">Fully random</option>
         </select>
 
-        <button id="deal" type="button" class="primary">Deal new hand</button>
+        <button id="deal" type="button" class="btn primary big">Deal new hand</button>
 
         <h2>Session</h2>
         <dl class="score">
@@ -69,8 +80,8 @@
           <div><dt>Streak</dt><dd id="score-streak">0</dd></div>
           <div><dt>Best</dt><dd id="score-best">0</dd></div>
         </dl>
-        <button id="reset-score" type="button" class="ghost">Reset score</button>
-        <p class="hint">Keys: <kbd>1</kbd>–<kbd>3</kbd> choose, <kbd>Enter</kbd> next hand</p>
+        <button id="reset-score" type="button" class="btn ghost small">Reset score</button>
+        <p class="hint keys"><kbd>1</kbd>–<kbd>3</kbd> choose <kbd>Enter</kbd> next hand</p>
       </aside>
 
       <section id="stage" class="panel table">
@@ -92,12 +103,12 @@
         <div id="result" class="result hidden">
           <p class="verdict" id="result-verdict"></p>
           <p class="explanation" id="result-explanation"></p>
-          <button id="next" type="button" class="primary">Next hand</button>
+          <button id="next" type="button" class="btn primary big" data-keyhint="Enter">Next hand</button>
         </div>
       </section>
     </main>
 
-    <script src="engine.js?v=51"></script>
-    <script src="simulator.js?v=29"></script>
+    <script src="engine.js?v=52"></script>
+    <script src="simulator.js?v=52"></script>
   </body>
 </html>

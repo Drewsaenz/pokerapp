@@ -6,8 +6,7 @@ function getAction() {
   if (!hand) {
     var el = document.getElementById("action");
     el.innerHTML = "Enter a hand";
-    el.style.backgroundColor = "gray";
-    el.classList.add("visible");
+    el.className = "visible other";
     return;
   }
 
@@ -15,19 +14,19 @@ function getAction() {
 
   var actionElement = document.getElementById("action");
   actionElement.innerHTML = recommendedAction;
-  actionElement.classList.add("visible");
 
-  var colors = {
-    "Raise": "green",
-    "3-Bet": "green",
-    "4-Bet": "green",
-    "Raise for Value": "green",
-    "Raise as a Bluff": "blue",
-    "Call": "orange",
-    "Limp / Call": "orange",
-    "Fold": "red"
+  // The color of the answer matches the same action everywhere else in the app (see style.css)
+  var kinds = {
+    "Raise": "raise",
+    "3-Bet": "raise",
+    "4-Bet": "raise",
+    "Raise for Value": "raise",
+    "Raise as a Bluff": "bluff",
+    "Call": "call",
+    "Limp / Call": "call",
+    "Fold": "fold"
   };
-  actionElement.style.backgroundColor = colors[recommendedAction] || "white";
+  actionElement.className = "visible " + (kinds[recommendedAction] || "other");
 }
 
 function get_action(position, facing, hand) {

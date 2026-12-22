@@ -1,109 +1,64 @@
-body {
-  background-image: url('poker-5.jpg');
-  background-position: center;
-  background-size: cover;
-  position: relative;
-  height: 100vh;
+/* Action Generator: the original lookup. Pick the spot on the left, read the answer on the right.
+   Shared look is ui.css; the answer uses the same action colors as the rest of the app. */
+
+.gen {
+  max-width: 880px;
+  margin: clamp(16px, 7vh, 72px) auto 0;
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
 }
 
-.container {
-  width: 80%;
-  margin: 0 auto;
+.gen-form { gap: 14px; padding: 22px; }
+.gen-form h2 { font-family: var(--display); font-size: 21px; font-weight: 600; line-height: 1.2; margin-bottom: 4px; }
+.gen-form .field { display: flex; flex-direction: column; gap: 5px; }
+.gen-form label { font-size: 12px; color: var(--muted); }
+.gen-form select, .gen-form input { width: 100%; }
+.gen-form input { font-size: 16px; font-weight: 600; letter-spacing: 0.02em; }
+.gen-form input::placeholder { font-weight: 400; color: var(--muted); opacity: 0.7; }
+.gen-form .btn { margin-top: 6px; }
+
+/* The answer, on the cloth */
+.gen-result {
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 300px;
+  padding: 28px;
   text-align: center;
+  border-radius: 28px;
+  border: 0;
+  background: var(--felt-bg);
+  background-blend-mode: soft-light, normal, normal;
+  box-shadow: var(--rail-shadow);
 }
-
-h1 {
-  font-size: 38px;
-  color: white;
-  margin-top: 100px;
-  margin-bottom: 50px;
-  margin-left: 10px;
-  display: flex;
-  justify-content: left;
-  text-align: left;
-}
-
-div {
-  text-align: center;
-  width: 130px;
-  margin: 10px;
-  border-radius: 10px;
-}
-
-.nav-link {
-  display: inline-block;
-  margin: -30px 0 30px 10px;
-  color: #e3b341;
-  font-size: 15px;
-  text-decoration: none;
-  position: relative;
-  z-index: 999;
-}
-
-.nav-link:hover {
-  text-decoration: underline;
-}
-
-form {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  margin: 10px;
-  text-align: left;
-  color: white;
-  z-index: 999;
-}
-  
-label {
-  margin-right: 10px;
-}
-
-select, input {
-  margin-bottom: 10px;
-  width: 150px;
-  padding: 5px;
-  border-radius: 5px;
-  border: none;
-  box-shadow: 0 0 5px gray;
-}
-
-button {
-  padding: 10px;
-  border-radius: 5px;
-  border: none;
-  box-shadow: 0 0 0 2px gray;
-  background-color: #4CAF50;
-  color: white;
-  font-size: 16px;
-  width: 150px;
-
-}
-  
-button:hover {
-  cursor: pointer;
-  background-color: #3e8e41;
-}
-
-p {
-  font-size: 18px;
-  text-align: center;
-  width: 120px; /* or the width of your button */
-}
+.eyebrow { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.16em; color: rgba(222, 240, 228, 0.62); }
+.gen-empty { max-width: 26ch; font-size: 14px; line-height: 1.5; color: rgba(236, 246, 240, 0.8); text-wrap: balance; }
 
 #action {
-  background-color: gray;
-  color: white;
-  font-size: 24px;
-  padding: 10px;
-  border-radius: 5px;
-  visibility: hidden;
-  transition: visibility 0s linear 0.5s, background-color 0.5s;
+  display: none;
+  min-width: 220px;
+  padding: 18px 30px 20px;
+  border-radius: 16px;
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 650;
+  line-height: 1.1;
+  text-wrap: balance;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -3px 0 rgba(0, 0, 0, 0.16), 0 12px 24px rgba(0, 0, 0, 0.45);
 }
+#action.visible { display: block; }
+#action.visible ~ .gen-empty { display: none; }
+#action.raise { background: var(--raise); color: #06190d; }
+#action.bluff { background: var(--threebet); color: #04142a; }
+#action.call { background: var(--call); color: #201204; }
+#action.fold { background: var(--fold); color: #fff; }
+#action.other { background: rgba(6, 12, 9, 0.8); color: var(--text); font-family: var(--font); font-size: 18px; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
 
-#action.visible {
-  visibility: visible;
+@media (max-width: 720px) {
+  .gen { grid-template-columns: minmax(0, 1fr); margin-top: 10px; gap: 14px; }
+  .gen-form { padding: 16px; }
+  .gen-result { min-height: 220px; border-radius: 24px; }
+  #action { font-size: 30px; min-width: 0; }
 }
-
-
-

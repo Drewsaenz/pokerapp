@@ -5,21 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Texas Hold'em position guide and pre-flop range charts for every seat, stack depth and tournament stage." />
     <title>Hold'em Range Charts</title>
-    <link rel="stylesheet" href="charts.css?v=35" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=Besley:wght@400..900&amp;display=swap" />
+    <link rel="stylesheet" href="ui.css?v=52" />
+    <link rel="stylesheet" href="charts.css?v=52" />
     <link rel="icon" type="image/png" href="casino.png" />
   </head>
   <body>
+    <header class="topbar">
+      <h1>Range Charts</h1>
+      <nav class="nav" aria-label="Pages">
+        <a href="holdem.html" title="Practice Table">Practice Table</a>
+        <a href="multiway.html" title="Multiway Drill">Multiway</a>
+        <a href="simulator.html" title="Pre-Flop Simulator">Simulator</a>
+        <a href="charts.html" aria-current="page" title="Range Charts">Charts</a>
+        <a href="dealer.html" title="Dealer Hold'em">Dealer</a>
+        <a href="index.html" title="Action Generator">Generator</a>
+      </nav>
+    </header>
+
     <div class="page">
-      <header class="topbar">
-        <h1>Range Charts</h1>
-        <nav class="nav">
-          <a href="holdem.html">Practice Table</a>
-          <a href="simulator.html">Pre-Flop Simulator</a>
-          <a href="index.html">Action Generator</a>
-          <a href="dealer.html">Dealer Hold'em</a>
-          <a href="multiway.html">Multiway Drill</a>
-        </nav>
-      </header>
       <p class="intro">Every chart on this page comes from the same range engine the simulator, the practice table's chart check and the bots use. Percentages are shares of all 1,326 starting hands.</p>
       <nav class="jump" aria-label="On this page">
         <a href="#positions">Positions</a>
@@ -181,8 +187,8 @@
       </section>
     </div>
 
-    <script src="engine.js?v=51"></script>
-    <script src="bots.js?v=51"></script>
-    <script src="charts.js?v=51"></script>
+    <script src="engine.js?v=52"></script>
+    <script src="bots.js?v=52"></script>
+    <script src="charts.js?v=52"></script>
   </body>
 </html>

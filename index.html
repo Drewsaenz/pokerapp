@@ -1,100 +1,80 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="description" content="This app takes in Texas Hold'em Poker pre-flop parameters and suggests an action." />
-        <title>Pre-Flop Hand Action Generator</title>
-        <link rel="stylesheet" type="text/css" href="style.css?v=29" />
-        <link rel="icon" type="image/png" href="casino.png">
-    </head>
-    <body>
-        <h1>Texas Hold'em <br/> Pre-Flop Action <br />Generator</h1>
-        <a class="nav-link" href="simulator.html">Try the Pre-Flop Simulator &rarr;</a>
-        <a class="nav-link" href="holdem.html">Play at the Practice Table &rarr;</a>
-        <a class="nav-link" href="charts.html">See the range charts &rarr;</a>
-        <a class="nav-link" href="dealer.html">Play Dealer Hold'em &rarr;</a>
-        <a class="nav-link" href="multiway.html">Try the Multiway Drill &rarr;</a>
-        <form id="my-form">
-            <label for="position">Position:</label>
-            <select id="position">
-                <option value="UTG">
-                    UTG
-                </option>
-                <option value="UTG+1">
-                    UTG+1
-                </option>
-                <option value="UTG+2">
-                    UTG+2
-                </option>
-                <option value="LJ">
-                    LJ
-                </option>
-                <option value="HJ">
-                    HJ
-                </option>
-                <option value="CO">
-                    CO
-                </option>
-                <option value="Button">
-                    Button
-                </option>
-                <option value="Small Blind">
-                    Small Blind
-                </option>
-            </select>
-            <label for="facing">Facing:</label>
-            <select id="facing">
-                <option value="Raise First In">
-                    Raise First In
-                </option>
-                <option value="Facing UTG">
-                    Facing RFI vs UTG
-                </option>
-                <option value="Facing UTG+1">
-                    Facing RFI vs UTG+1
-                </option>
-                <option value="Facing UTG+2">
-                    Facing RFI vs UTG+2
-                </option>
-                <option value="Facing LJ">
-                    Facing RFI vs LJ
-                </option>
-                <option value="Facing HJ">
-                    Facing RFI vs HJ
-                </option>
-                <option value="Facing CO">
-                    Facing RFI vs CO
-                </option>
-                <option value="Facing Button">
-                    Facing RFI vs Button
-                </option>
-                <option value="Facing SB">
-                    Facing RFI vs SB
-                </option>
-                <option value="UTG RFI vs 3bet">
-                    UTG RFI vs 3bet
-                </option>
-                <option value="UTG+1 RFI vs 3bet">
-                    UTG+1 RFI vs 3bet
-                </option>
-                <option value="UTG+2 RFI vs 3bet">
-                    UTG+2 RFI vs 3bet
-                </option>
-                <option value="LJ RFI vs 3bet">
-                    LJ RFI vs 3bet
-                </option>
-                <option value="HJ/CO RFI vs 3bet">
-                    HJ/CO RFI vs 3bet
-                </option>
-                <option value="BTN/SB RFI vs 3bet">
-                    BTN/SB RFI vs 3bet
-                </option>
-            </select>
-            <label for="hand">Player Hand:</label>
-            <input type="text" id="hand" placeholder="e.g. AKs" />
-            <button type="button" onclick="getAction()">Get Action</button>
-        </form>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="This app takes in Texas Hold'em Poker pre-flop parameters and suggests an action." />
+    <title>Pre-Flop Hand Action Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=Besley:wght@400..900&amp;display=swap" />
+    <link rel="stylesheet" href="ui.css?v=52" />
+    <link rel="stylesheet" href="style.css?v=52" />
+    <link rel="icon" type="image/png" href="casino.png" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>Action Generator</h1>
+      <nav class="nav" aria-label="Pages">
+        <a href="holdem.html" title="Practice Table">Practice Table</a>
+        <a href="multiway.html" title="Multiway Drill">Multiway</a>
+        <a href="simulator.html" title="Pre-Flop Simulator">Simulator</a>
+        <a href="charts.html" title="Range Charts">Charts</a>
+        <a href="dealer.html" title="Dealer Hold'em">Dealer</a>
+        <a href="index.html" aria-current="page" title="Action Generator">Generator</a>
+      </nav>
+    </header>
+
+    <main class="gen">
+      <form id="my-form" class="panel gen-form" onsubmit="getAction(); return false">
+        <h2>Texas Hold'em<br />Pre-Flop Action Generator</h2>
+        <div class="field">
+          <label for="position">Position</label>
+          <select id="position">
+              <option value="UTG">UTG</option>
+              <option value="UTG+1">UTG+1</option>
+              <option value="UTG+2">UTG+2</option>
+              <option value="LJ">LJ</option>
+              <option value="HJ">HJ</option>
+              <option value="CO">CO</option>
+              <option value="Button">Button</option>
+              <option value="Small Blind">Small Blind</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="facing">Facing</label>
+          <select id="facing">
+              <option value="Raise First In">Raise First In</option>
+              <option value="Facing UTG">Facing RFI vs UTG</option>
+              <option value="Facing UTG+1">Facing RFI vs UTG+1</option>
+              <option value="Facing UTG+2">Facing RFI vs UTG+2</option>
+              <option value="Facing LJ">Facing RFI vs LJ</option>
+              <option value="Facing HJ">Facing RFI vs HJ</option>
+              <option value="Facing CO">Facing RFI vs CO</option>
+              <option value="Facing Button">Facing RFI vs Button</option>
+              <option value="Facing SB">Facing RFI vs SB</option>
+              <option value="UTG RFI vs 3bet">UTG RFI vs 3bet</option>
+              <option value="UTG+1 RFI vs 3bet">UTG+1 RFI vs 3bet</option>
+              <option value="UTG+2 RFI vs 3bet">UTG+2 RFI vs 3bet</option>
+              <option value="LJ RFI vs 3bet">LJ RFI vs 3bet</option>
+              <option value="HJ/CO RFI vs 3bet">HJ/CO RFI vs 3bet</option>
+              <option value="BTN/SB RFI vs 3bet">BTN/SB RFI vs 3bet</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="hand">Player Hand</label>
+          <input type="text" id="hand" placeholder="e.g. AKs" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        </div>
+        <button type="submit" class="btn primary big" data-keyhint="Enter">Get Action</button>
+      </form>
+
+      <section class="panel gen-result" aria-live="polite">
+        <p class="eyebrow">Recommended action</p>
         <div id="action"></div>
-        <script src="app.js?v=29"></script>
-    </body>
+        <p class="gen-empty">Pick a position, what you're facing, and your hand.</p>
+      </section>
+    </main>
+
+    <script src="app.js?v=52"></script>
+  </body>
 </html>

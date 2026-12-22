@@ -123,7 +123,7 @@ On a hosted copy the Practice Table can't ask Claude for feedback in the page, s
 
 ## Updating the hosted site
 
-GitHub Pages lets browsers reuse cached files for up to 10 minutes, so each page links its scripts and stylesheets with a version tag (`holdem.js?v=51`). When you change any `.js` or `.css` file, bump the `?v=` number in `index.html`, `simulator.html` and `holdem.html`, and the version label in the Practice Table header, so visitors get the new code on their next load.
+GitHub Pages lets browsers reuse cached files for up to 10 minutes, so each page links its scripts and stylesheets with a version tag (`holdem.js?v=52`). When you change any `.js` or `.css` file, bump the `?v=` number in `index.html`, `simulator.html` and `holdem.html`, and the version label in the Practice Table header, so visitors get the new code on their next load.
 
 ## Using this app with Claude elsewhere
 
@@ -132,6 +132,7 @@ GitHub Pages lets browsers reuse cached files for up to 10 minutes, so each page
 ## Files
 
 ```
+ui.css                                    Shared look for every page: colors, type, header, buttons, panels
 index.html / app.js / style.css          Action Generator
 dealer.html / dealer.js / dealer.css      Dealer Hold'em
 multiway.html / multiway.js / multiway.css   Multiway Drill (uses dealer.css too)
@@ -143,7 +144,7 @@ bots.js                                   Practice Table bot styles, hand readin
 storage.js                                Practice Table saved progress (browser or Claude account)
 engine.js                                 Pre-flop ranges shared by Simulator and Practice Table
 casino.png                                Favicon
-poker-5.jpg                               Background for the Action Generator
+poker-5.jpg                               Old Action Generator background (no longer used)
 ```
 
 ## Tests

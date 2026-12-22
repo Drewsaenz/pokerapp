@@ -83,8 +83,9 @@ function dealNewHand() {
   actionChoices(s).forEach(function (label) {
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "choice " + label.toLowerCase().replace(/[^a-z]/g, "");
+    btn.className = "btn big choice " + label.toLowerCase().replace(/[^a-z]/g, "");
     btn.textContent = label;
+    btn.dataset.key = choices.children.length + 1;
     btn.addEventListener("click", function () { answer(label); });
     choices.appendChild(btn);
   });
@@ -117,8 +118,8 @@ function answer(choice) {
   var result = document.getElementById("result");
   result.className = "result " + (correct ? "good" : "bad");
   document.getElementById("result-verdict").textContent = correct
-    ? "Correct — " + state.recommendation.action
-    : "Not quite — recommended: " + state.recommendation.action;
+    ? "Correct: " + state.recommendation.action
+    : "Not quite. Recommended: " + state.recommendation.action;
   document.getElementById("result-explanation").textContent = state.recommendation.explanation;
   document.getElementById("stage").classList.add("answered");
 

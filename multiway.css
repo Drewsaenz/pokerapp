@@ -1,63 +1,82 @@
-/* Multiway Drill: builds on dealer.css (tokens, cards, buttons, panels). The felt shows the field in
-   acting order across the top, the flop in the middle, and your hand at the rail. */
+/* Multiway Drill: builds on dealer.css (table, cards, dock, side column). The felt shows the field in
+   acting order across the top, the board in the middle, and your hand at the rail. */
 .mw-table {
-  display: flex; flex-direction: column; align-items: center; gap: 14px;
-  padding: 16px 14px 22px; border-radius: 18px;
-  background: radial-gradient(ellipse at 50% 40%, var(--felt-1) 0%, var(--felt-2) 60%, var(--felt-3) 100%);
-  box-shadow: inset 0 0 0 10px var(--rail), inset 0 0 40px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 30px 28px 34px;
+  border-radius: 150px / 130px;
+  background: var(--felt-bg);
+  background-blend-mode: soft-light, normal, normal;
+  box-shadow: var(--rail-shadow);
+  margin-bottom: 14px;
 }
-.spot-line { margin: 0; font-size: 13px; color: #e6f1e9; text-align: center; }
+.spot-line { max-width: 64ch; font-size: 13.5px; line-height: 1.45; color: rgba(236, 246, 240, 0.92); text-align: center; text-wrap: balance; }
 .opponents { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
+
+/* Seat plates, same build as the practice table's */
 .opp {
-  width: 112px; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  background: rgba(10, 18, 13, 0.9); border: 1px solid var(--line); border-radius: 10px; padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 116px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(25, 36, 29, 0.97), rgba(8, 13, 10, 0.97));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
 }
-.opp-head { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
-.opp-head strong { font-size: 13px; }
+.opp-head { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.opp-head strong { font-size: 13px; font-weight: 650; }
 .opp-pos { font-size: 11px; color: var(--muted); }
-.opp-style { font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; background: #2a3d31; color: #cfe4d6; }
-.opp-style.call { background: rgba(217, 134, 43, 0.25); color: #f3c38a; }
-.opp-style.lag { background: rgba(138, 98, 201, 0.28); color: #cdb6f2; }
-.opp-style.tag { background: rgba(63, 127, 196, 0.28); color: #a9cbf2; }
-.opp-style.nit { background: rgba(156, 178, 164, 0.2); color: #cfe4d6; }
-.opp-cards { display: flex; gap: 3px; min-height: 42px; align-items: center; }
-.opp-act { font-size: 12px; color: #ffe9a8; text-align: center; line-height: 1.3; }
-.opp-has { font-size: 11px; color: #cfe4d6; text-align: center; }
-.opp.lead { border-color: var(--brass); box-shadow: 0 0 0 2px rgba(227, 179, 65, 0.35); }
-.opp.fold { opacity: 0.45; }
-.opp.behind .opp-act { color: var(--muted); }
+.opp-style { font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.opp-style.call { color: var(--t-call); }
+.opp-style.lag { color: var(--t-lag); }
+.opp-style.tag { color: var(--t-tag); }
+.opp-style.nit { color: var(--t-nit); }
+.opp-stack { font-size: 11.5px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.opp-cards { display: flex; align-items: center; gap: 3px; min-height: 42px; }
+.opp-act { font-size: 12px; font-weight: 600; line-height: 1.3; color: #ffe9a8; text-align: center; }
+.opp-has { font-size: 11px; color: var(--text-2); text-align: center; }
+.opp.lead { border-color: var(--brass); box-shadow: 0 0 0 3px rgba(230, 186, 82, 0.22), 0 6px 14px rgba(0, 0, 0, 0.4); }
+.opp.fold { opacity: 0.42; box-shadow: none; }
+.opp.behind .opp-act { color: var(--muted); font-weight: 500; }
 
 .card.sm { width: 30px; height: 42px; border-radius: 5px; }
-.card.sm .card-rank { font-size: 14px; }
-.card.sm .card-suit { font-size: 13px; }
-.card.runout { opacity: 0.9; box-shadow: 0 0 0 2px rgba(227, 179, 65, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4); }
-.mw-board, .mw-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.card.sm .card-rank { font-size: 15px; top: 3px; left: 4px; }
+.card.sm .card-suit { font-size: 14px; right: 3px; bottom: 2px; }
+.card.runout { box-shadow: 0 0 0 2px rgba(230, 186, 82, 0.7), 0 2px 0 var(--card-edge), 0 8px 13px rgba(0, 0, 0, 0.5); }
+.mw-board, .mw-hero { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.hero-stack {
+  padding: 4px 14px 5px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(25, 36, 29, 0.97), rgba(8, 13, 10, 0.97));
+  border: 1px solid rgba(230, 186, 82, 0.8);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
 
-.btn.call { background: var(--call); color: #1d1204; }
-.btn.best { box-shadow: 0 0 0 3px var(--win); }
-.btn.picked { outline: 2px solid #fff; outline-offset: 2px; }
+/* After you answer: the best play gets a green ring, your pick a white one */
+.btn.best { outline: 3px solid var(--win); outline-offset: 2px; }
+.btn.picked:not(.best) { outline: 2px solid #fff; outline-offset: 2px; }
 .btn:disabled { cursor: default; }
-.btn:disabled:not(.best):not(.picked) { opacity: 0.45; }
+.btn:disabled.best, .btn:disabled.picked { opacity: 1; }
 
-.result-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.result-head .result-title { font-size: 18px; font-weight: 700; }
 .result-head.right .result-title { color: var(--win); }
-.result-head.close .result-title { color: var(--brass); }
+.result-head.close .result-title { color: var(--brass-hi); }
 .result-head.wrong .result-title { color: var(--loss); }
 .result-sub { font-size: 13px; color: var(--muted); }
-.nums { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.nums div { background: var(--panel-2); border-radius: 8px; padding: 7px 9px; min-width: 0; }
-.nums dt { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
-.nums dd { margin: 2px 0 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.why { margin: 0; font-size: 13px; line-height: 1.5; }
-.muted.small { font-size: 11px; }
+.nums { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px; }
+.why { margin-bottom: 10px; font-size: 13.5px; line-height: 1.55; color: var(--text-2); }
 
 @media (max-width: 520px) {
-  .mw-table { padding: 12px 8px 18px; gap: 10px; }
+  .mw-table { gap: 11px; padding: 28px 10px 28px; border-radius: 42px; }
+  .spot-line { padding-inline: 16px; font-size: 13px; }
   .opponents { gap: 6px; }
   .opp { width: calc(33.333% - 4px); padding: 6px 4px; }
   .opp-act { font-size: 11px; }
 }
-
-.opp-stack { font-size: 11px; color: #cfe4d6; font-variant-numeric: tabular-nums; }
-.hero-stack { margin: 0; font-size: 13px; font-weight: 600; color: #e6f1e9; padding: 3px 12px; border-radius: 999px; background: rgba(8, 16, 11, 0.72); border: 1px solid rgba(227, 179, 65, 0.6); font-variant-numeric: tabular-nums; }
