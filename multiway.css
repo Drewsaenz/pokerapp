@@ -25,8 +25,8 @@
   padding: 8px 6px;
   border-radius: 10px;
   background: linear-gradient(180deg, rgba(25, 36, 29, 0.97), rgba(8, 13, 10, 0.97));
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+  border: 1px solid transparent;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
 }
 .opp-head { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
 .opp-head strong { font-size: 13px; font-weight: 650; }
@@ -40,14 +40,14 @@
 .opp-cards { display: flex; align-items: center; gap: 3px; min-height: 42px; }
 .opp-act { font-size: 12px; font-weight: 600; line-height: 1.3; color: #ffe9a8; text-align: center; }
 .opp-has { font-size: 11px; color: var(--text-2); text-align: center; }
-.opp.lead { border-color: var(--brass); box-shadow: 0 0 0 3px rgba(230, 186, 82, 0.22), 0 6px 14px rgba(0, 0, 0, 0.4); }
+.opp.lead { border-color: var(--brass); }
 .opp.fold { opacity: 0.42; box-shadow: none; }
 .opp.behind .opp-act { color: var(--muted); font-weight: 500; }
 
 .card.sm { width: 30px; height: 42px; border-radius: 5px; }
 .card.sm .card-rank { font-size: 15px; top: 3px; left: 4px; }
 .card.sm .card-suit { font-size: 14px; right: 3px; bottom: 2px; }
-.card.runout { box-shadow: 0 0 0 2px rgba(230, 186, 82, 0.7), 0 2px 0 var(--card-edge), 0 8px 13px rgba(0, 0, 0, 0.5); }
+.card.runout { outline: 2px solid rgba(230, 186, 82, 0.7); }
 .mw-board, .mw-hero { display: flex; flex-direction: column; align-items: center; gap: 7px; }
 .hero-stack {
   padding: 4px 14px 5px;

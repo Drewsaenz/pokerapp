@@ -57,7 +57,7 @@
   color: var(--card-black);
   font-weight: 800;
   line-height: 1;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35), 0 2px 0 var(--card-edge), 0 8px 13px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 13px rgba(0, 0, 0, 0.45);
 }
 .card.red { color: var(--card-red); }
 .card-rank { position: absolute; top: 5px; left: 6px; font-size: 23px; font-stretch: 84%; letter-spacing: -0.02em; }
@@ -69,7 +69,7 @@
   background:
     radial-gradient(circle, rgba(255, 255, 255, 0.14) 0 1px, transparent 1.4px) 0 0 / 6px 6px,
     linear-gradient(160deg, var(--card-back-1), var(--card-back-2));
-  box-shadow: inset 0 0 0 2.5px #f1ece0, inset 0 0 0 3.5px rgba(0, 0, 0, 0.22), 0 2px 0 #b9b3a2, 0 8px 13px rgba(0, 0, 0, 0.5);
+  box-shadow: inset 0 0 0 2.5px #f1ece0, 0 8px 13px rgba(0, 0, 0, 0.45);
 }
 .card.slot { background: rgba(0, 0, 0, 0.1); border: 1px dashed rgba(255, 255, 255, 0.16); box-shadow: none; }
 
@@ -85,7 +85,6 @@
   border-radius: 12px;
   background: linear-gradient(180deg, rgba(25, 36, 29, 0.97), rgba(8, 13, 10, 0.97));
   border: 1px solid rgba(230, 186, 82, 0.8);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
   font-variant-numeric: tabular-nums;
 }
 .stack-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brass); }
@@ -108,7 +107,6 @@
   border-radius: 50%;
   border: 1.5px solid rgba(255, 233, 168, 0.62);
   background: rgba(0, 0, 0, 0.14);
-  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.22);
   font-variant-numeric: tabular-nums;
   text-align: center;
   transition: box-shadow 0.2s ease, border-color 0.2s ease;
@@ -119,7 +117,7 @@
 .spot-name { font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: rgba(222, 240, 228, 0.8); }
 .spot-amt { font-size: 16px; font-weight: 700; color: #fff; }
 .spot-res { min-height: 1em; font-size: 11px; font-weight: 700; }
-.spot.won { border-color: var(--win); box-shadow: 0 0 0 3px rgba(94, 203, 134, 0.3), inset 0 0 14px rgba(0, 0, 0, 0.22); }
+.spot.won { border-color: var(--win); }
 .spot.won .spot-res { color: #a4f0bd; }
 .spot.lost .spot-res { color: #ffb0a8; }
 .spot.push .spot-res { color: var(--text-2); }
@@ -143,7 +141,7 @@
 .coach-hint strong { color: var(--brass-hi); }
 .btn.raise.strong { background: #268a4b; color: #fff; }
 /* Coach's pick: a brass ring, so the color of the button still says what the action is */
-.btn.suggested { outline: 2px solid var(--brass); outline-offset: 2px; box-shadow: 0 0 0 6px rgba(230, 186, 82, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.24); }
+.btn.suggested { outline: 2px solid var(--brass); outline-offset: 2px; }
 
 /* ===== Side column ===== */
 .side .panel { gap: 12px; }
