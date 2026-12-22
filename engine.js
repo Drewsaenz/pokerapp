@@ -5,21 +5,20 @@
 // (as a fraction of 169) is compared against scenario thresholds below.
 
 // Playability order, used when stacks are deep enough to see flops. Suited
-// connectors and wheel aces rank above weak offsuit broadways here.
+// connectors and wheel aces rank above weak offsuit broadways, but suited junk
+// (62s, J2s, 42s) ranks below the offsuit hands a button actually opens (K8o, A2o, T8o).
 const PLAY_RANKING = [
-  "AA", "KK", "QQ", "AKs", "JJ", "AKo", "AQs", "TT", "AJs", "KQs", "AQo", "ATs", "99", "KJs",
-  "QJs", "KTs", "A9s", "JTs", "88", "QTs", "AJo", "A5s", "A8s", "KQo", "A4s", "T9s", "77", "A7s",
-  "K9s", "A3s", "A6s", "Q9s", "J9s", "ATo", "A2s", "98s", "66", "KJo", "T8s", "QJo", "K8s", "87s",
-  "55", "J8s", "97s", "Q8s", "KTo", "76s", "44", "QTo", "K7s", "JTo", "65s", "86s", "T7s", "33",
-  "54s", "K6s", "A9o", "22", "Q7s", "J7s", "K5s", "75s", "96s", "K4s", "Q6s", "64s", "K3s", "85s",
-  "K2s", "Q5s", "J6s", "53s", "T6s", "A8o", "74s", "Q4s", "K9o", "43s", "J5s", "95s", "Q3s", "63s",
-  "A7o", "Q9o", "Q2s", "J4s", "T9o", "84s", "J3s", "52s", "A6o", "J9o", "94s", "J2s", "73s", "T5s",
-  "A5o", "42s", "62s", "T8o", "K8o", "A4o", "T4s", "93s", "32s", "83s", "A3o", "T3s", "98o", "K7o",
-  "72s", "92s", "T2s", "Q8o", "A2o", "82s", "J8o", "K6o", "87o", "K5o", "97o", "76o", "K4o", "T7o",
-  "86o", "Q7o", "K3o", "J7o", "65o", "K2o", "Q6o", "75o", "96o", "54o", "Q5o", "64o", "Q4o", "J6o",
-  "85o", "Q3o", "T6o", "53o", "74o", "Q2o", "95o", "J5o", "43o", "63o", "J4o", "84o", "J3o", "94o",
-  "52o", "73o", "J2o", "T5o", "42o", "62o", "T4o", "93o", "32o", "83o", "T3o", "72o", "92o", "T2o",
-  "82o"
+  "AA", "KK", "QQ", "AKs", "JJ", "AKo", "AQs", "TT", "AJs", "KQs", "AQo", "ATs", "99", "KJs", "QJs", "KTs",
+  "AJo", "88", "JTs", "QTs", "KQo", "A9s", "A5s", "77", "T9s", "A8s", "A4s", "K9s", "66", "ATo", "A7s", "A3s",
+  "KJo", "Q9s", "J9s", "55", "A6s", "A2s", "98s", "T8s", "87s", "K8s", "44", "76s", "QJo", "65s", "KTo", "33",
+  "K7s", "Q8s", "J8s", "22", "97s", "54s", "K6s", "K5s", "QTo", "JTo", "86s", "A9o", "75s", "T7s", "K4s", "Q7s",
+  "K3s", "64s", "96s", "K2s", "Q6s", "A8o", "J7s", "Q5s", "53s", "K9o", "85s", "A7o", "Q4s", "T9o", "A5o", "Q9o",
+  "J9o", "Q3s", "T6s", "J6s", "Q2s", "74s", "A6o", "43s", "A4o", "K8o", "98o", "95s", "A3o", "A2o", "J5s", "T8o",
+  "63s", "J4s", "84s", "K7o", "87o", "52s", "J3s", "T5s", "73s", "Q8o", "J8o", "K6o", "42s", "J2s", "T4s", "94s",
+  "97o", "K5o", "62s", "76o", "93s", "32s", "T3s", "T7o", "K4o", "83s", "65o", "92s", "T2s", "86o", "K3o", "72s",
+  "82s", "Q7o", "J7o", "K2o", "Q6o", "75o", "96o", "54o", "Q5o", "64o", "Q4o", "J6o", "85o", "Q3o", "T6o", "53o",
+  "74o", "Q2o", "95o", "J5o", "43o", "63o", "J4o", "84o", "J3o", "94o", "52o", "73o", "J2o", "T5o", "42o", "62o",
+  "T4o", "93o", "32o", "83o", "T3o", "72o", "92o", "T2o", "82o"
 ];
 
 // All-in equity order (vs a random hand), used for short-stack push/fold.
@@ -128,6 +127,43 @@ const HERO_VS_OPEN_MOD = {
   SB:     { threeBet: 1.2, call: 0.5 },
   BB:     { threeBet: 1.1, call: 3.0 }
 };
+
+// ===== LIVE $1/2 RULES =====
+// Shared by the practice table's Live mode and the Range Charts page, so the two always agree.
+// Live opens get called by several players instead of stealing the blinds, so late seats open tighter.
+const LIVE_OPEN_PCT = { "CO": 0.27, "BTN": 0.36, "SB": 0.28 };
+
+// Raising over limpers builds a big pot against players who call: for value, and tight out of position
+const LIVE_ISO_PCT = { "LJ": 0.14, "HJ": 0.16, "CO": 0.18, "BTN": 0.21, "SB": 0.11, "BB": 0.10 };
+
+// Pairs, suited aces and suited cards at most two apart: hands that make big hidden hands multiway
+function isSpeculative(hand) {
+  if (hand.length === 2) return true;
+  if (hand[2] !== "s") return false;
+  var order = "23456789TJQKA";
+  return hand[0] === "A" || order.indexOf(hand[0]) - order.indexOf(hand[1]) <= 2;
+}
+
+function liveOpenLine(pos, openLine) {
+  return LIVE_OPEN_PCT[pos] ? Math.min(openLine, LIVE_OPEN_PCT[pos]) : openLine;
+}
+
+// First in at a live table. Early and middle seats also fold the weaker offsuit hands, which get dominated multiway.
+function liveOpenAction(hand, pos, openLine) {
+  var p = handPercentile(hand, false);
+  var group = positionGroup(pos);
+  if (p > liveOpenLine(pos, openLine)) return "Fold";
+  if ((group === "early" || group === "middle") && hand[2] === "o" && p > openLine * 0.6) return "Fold";
+  return "Raise";
+}
+
+function liveLimpedAction(hand, pos, openLine) {
+  var p = handPercentile(hand, false);
+  var iso = LIVE_ISO_PCT[pos] || openLine * 0.8;
+  if (p <= iso) return "Raise";
+  if (pos === "BB") return "Check";
+  return isSpeculative(hand) && p <= (positionGroup(pos) === "late" ? 0.45 : 0.35) ? "Call" : "Fold";
+}
 
 // ===== SCENARIO DIMENSIONS =====
 

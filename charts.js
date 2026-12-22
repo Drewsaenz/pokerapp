@@ -156,15 +156,9 @@ var glanceMode = "cash";
 
 function liveOpenChart(pos) {
   var chart = buildChart({ stage: "cash", stack: "deep", hero: pos, spot: "unopened", opener: null });
-  var group = positionGroup(pos);
-  if (group !== "early" && group !== "middle") return chart;
   var combos = {};
   chart.cells.forEach(function (cell) {
-    var offsuit = cell.hand.length === 3 && cell.hand[2] === "o";
-    if (cell.action === "Raise" && offsuit) {
-      var openLine = getRecommendation({ stage: "cash", stack: "deep", stackBB: 100, hero: pos, spot: "unopened", opener: null, hand: cell.hand }).lines[0];
-      if (handPercentile(cell.hand, false) > openLine * 0.6) cell.action = "Fold";
-    }
+    cell.action = liveOpenAction(cell.hand, pos, OPEN_PCT[pos]);
     combos[cell.action] = (combos[cell.action] || 0) + combosOf(cell.hand);
   });
   chart.combos = combos;
@@ -507,21 +501,8 @@ function renderSlider() {
 // top 10% and checks everything else for free.
 var lpCount = 1;
 
-function isSpeculativeHand(hand) {
-  if (hand.length === 2) return true;
-  if (hand[2] !== "s") return false;
-  var order = "23456789TJQKA";
-  return hand[0] === "A" || order.indexOf(hand[0]) - order.indexOf(hand[1]) <= 2;
-}
-
 function limpedAction(hand, seat) {
-  var p = handPercentile(hand, false);
-  if (seat === "BB") return p <= 0.1 ? "Raise" : "Check";
-  var openLine = getRecommendation({ stage: "cash", stack: "deep", stackBB: 100, hero: seat, spot: "unopened", opener: null, hand: hand }).lines[0];
-  var late = positionGroup(seat) === "late";
-  if (p <= openLine * 0.8) return "Raise";
-  if (isSpeculativeHand(hand) && (late || p <= 0.35)) return "Call";
-  return "Fold";
+  return liveLimpedAction(hand, seat, OPEN_PCT[seat] || 0);
 }
 
 function renderLimpGlance() {

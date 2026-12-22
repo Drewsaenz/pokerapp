@@ -757,7 +757,7 @@
     var res = $("result");
     res.replaceChildren();
     if (!done) {
-      res.append(el("p", "muted", "A real spot from Lodge $1/2 footage (" + sc.source + "). Read the line under the board, then decide."));
+      res.append(el("p", "muted", "A real spot from live low-stakes footage (" + sc.source + "). Read the line under the board, then decide."));
       return;
     }
     var r = s.analysis;
